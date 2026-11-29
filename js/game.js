@@ -1,24 +1,24 @@
 // Magic school idle tycoon — v0.3: isometric campus with walking creatures.
 import './clock.js?v=470';   // build audit 2026-11-24: trusted clock (server time), must stay the first import
-import './edit_guard.js?v=631';   // room editor (?edit only): in-memory storage, no cloud
+import './edit_guard.js?v=632';   // room editor (?edit only): in-memory storage, no cloud
 import {
   OFFLINE_CAP_SEC, MAX_DESKS, MAX_ITEM_LEVEL, MAX_TEACHER_LEVEL, MAX_TIME_LEVEL,
   CLASSES, SPECIES, NAMES, MISSIONS, WORLDS, WORLD, META,
-} from './data.js?v=631';
-import { EMOJI_RE, emojiImage, preloadEmoji, watchEmoji, emojiHtml } from './emoji.js?v=631';
-import { initMinigame } from './minigame.js?v=631';
-import { initChests } from './chests.js?v=631';
-import { initValley } from './valley.js?v=631';
-import { initValley2 } from './valley2.js?v=631';   // «Долина» v2 board game behind the flag magicschool.valley2 (tools/_patch/valley2_client.py)
-import { log as glog, tail as gtail, entries as gentries, lineOf as gline, dump as gdump } from './gamelog.js?v=631';
-import { initLore } from './lore.js?v=631';
-import { initAvatar } from './avatar.js?v=631';
-import { initStats } from './stats.js?v=631';
-import { initStudents } from './students.js?v=631';   // student path 1-3 (tools/_patch/students_s8a.py), same ?v as every module
-import { initHeroes, HERO_BAL } from './heroes.js?v=631';   // heroes 8b (tools/_patch/heroes_s8b.py), same ?v as every module
-import { initAnnex } from './annex.js?v=631';   // rework 5c: class annexes (tools/_patch/annex_s5c.py), same ?v as every module   // anonymous play statistics -> lazy /game/stats (report: tools/stats_report.mjs)
-import { ANNEX_BAL } from './annex.js?v=631';   // s7: the starfall theme doubles the observatory's stars (the same module instance)
-import { initToday } from './today.js?v=631';   // rework step 7: the daily bar «☀️ Сегодня» (tools/_patch/today_s7.py), same ?v as every module
+} from './data.js?v=632';
+import { EMOJI_RE, emojiImage, preloadEmoji, watchEmoji, emojiHtml } from './emoji.js?v=632';
+import { initMinigame } from './minigame.js?v=632';
+import { initChests } from './chests.js?v=632';
+import { initValley } from './valley.js?v=632';
+import { initValley2 } from './valley2.js?v=632';   // «Долина» v2 board game behind the flag magicschool.valley2 (tools/_patch/valley2_client.py)
+import { log as glog, tail as gtail, entries as gentries, lineOf as gline, dump as gdump } from './gamelog.js?v=632';
+import { initLore } from './lore.js?v=632';
+import { initAvatar } from './avatar.js?v=632';
+import { initStats } from './stats.js?v=632';
+import { initStudents } from './students.js?v=632';   // student path 1-3 (tools/_patch/students_s8a.py), same ?v as every module
+import { initHeroes, HERO_BAL } from './heroes.js?v=632';   // heroes 8b (tools/_patch/heroes_s8b.py), same ?v as every module
+import { initAnnex } from './annex.js?v=632';   // rework 5c: class annexes (tools/_patch/annex_s5c.py), same ?v as every module   // anonymous play statistics -> lazy /game/stats (report: tools/stats_report.mjs)
+import { ANNEX_BAL } from './annex.js?v=632';   // s7: the starfall theme doubles the observatory's stars (the same module instance)
+import { initToday } from './today.js?v=632';   // rework step 7: the daily bar «☀️ Сегодня» (tools/_patch/today_s7.py), same ?v as every module
 // mini-game «Зельеварка» (match-3, js/minigame.js): a pill on the main screen, its own overlay; the school keeps living under it
 const MG = initMinigame({ state: () => S, earn: (n) => bonus(n), rate: () => rateNow(), save: () => save(), stones: () => stones(), spendStones: (n) => stonesAdd(-n, '', 'mg_cont'), toast: (t) => toast(t), fmt: (n) => fmt(n), emojiHtml, emojiImage,
   audioOut: () => { if (!sfxOn() || document.hidden) return null; const c = audio(); return c && c.state === 'running' ? { c, out: AOUT } : null; },
@@ -125,7 +125,7 @@ const SAVE_KEY = WORLD === 1 ? 'magicschool.save.v2' : 'magicschool.save.v2.w' +
 const saveKeyOf = (w) => (w === 1 ? 'magicschool.save.v2' : 'magicschool.save.v2.w' + w);
 const VERSION = '0.9';
 let STATS = { ev() {}, buy() {} }, spendAct = '';   // js/stats.js after the boot curtain; spendAct: what the next spend() pays for
-const BUILD = 631;   // keep equal to the ?v= number in index.html
+const BUILD = 632;   // keep equal to the ?v= number in index.html
 const $ = (s, r = document) => r.querySelector(s);
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -174,6 +174,7 @@ const ECON = {
   starsFull: 10, starK: 0.03, starK2: 0.01, starMax: 0.5,   // school stars: +3 % each up to 10, then +1 %, at most +50 % (was +3 % each, unbounded)
   overPay: 2,           // an exam chance above 95 % is not wasted: each 1 % above pays +2 % for that lesson (heroes, annexes, library, canteen felt)
   rewardShare: 0.2,     // story steps and quests pay back 20 % of the price (was 30 %)
+  w2Build: [0, 2000, 12000, 3000000, 20000000, 100000000], w2Tower: 50000000,   // world 2 build prices (pre-623; W2 pays half, see W2_PAY)
   inspBack: [150, 300], // after 20+ min away the inspector comes 2.5-5 min into the session (was a full 10-15 min of screen time)
 };
 const starK = () => { const s = schoolStars(); return 1 + Math.min(ECON.starMax, ECON.starK * Math.min(s, ECON.starsFull) + ECON.starK2 * Math.max(0, s - ECON.starsFull)); };
@@ -185,7 +186,8 @@ BAL_NEW.lessonLate = { charms: 1.4, flight: 1.4, elements: 1.4 };   // build 237
 Object.assign(BAL_NEW.lessonLate, { gems: 1.4, guards: 1.4, lake: 1.4 });   // build audit 2026-11-24: world 2's 4th-6th halls, like charms/flight/elements (they ran x2.0, +43% longer)
 // build audit 2026-11-24 (pacing sim with the EMA): the old ladder 50K / 1M / 60M / 150M left ~3 game days with no new class (Charms d0.7 -> Flight d3.7) and Stars came only after the first offline gap; itemHi 2.5 made item levels 26-40 cost ~8300 days of income
 const BAL = { ...BAL_NEW };   // live since build 153 (tuned with the pacing simulation; BAL_OLD kept for comparison runs)
-const buildCost = (i) => (WORLD <= 2 && BAL.build[i] !== undefined ? BAL.build[i] : CLASSES[i].build);
+const buildCost = (i) => (WORLD === 2 && ECON.w2Build[i] !== undefined ? ECON.w2Build[i] : WORLD <= 2 && BAL.build[i] !== undefined ? BAL.build[i] : CLASSES[i].build);
+const towerBase = () => (WORLD === 2 ? ECON.w2Tower : BAL.tower);   // econ_w2
 const buildTime = (i) => (WORLD <= 2 && BAL.buildTime[i] !== undefined ? BAL.buildTime[i] : CLASSES[i].buildTime);
 const cls = (id) => S.classes[CLASSES.findIndex((c) => c.id === id)];
 const isOpen = (i) => S.classes[i].built && Date.now() >= S.classes[i].buildEnd && !S.classes[i].bs;   // bs: a staged build in progress (M2)
@@ -2696,11 +2698,11 @@ const TW = WORLD === 2 ? { name: 'Чертог Хранителей', emo: '🗝
 const towerUp = () => (S.tower ||= { built: false, cap: 0, res: [], wait: [] });
 const towerOpen = () => WORLD <= 2 && !!(S && bReady(S.tower));
 const towerCap = () => TOWER_BASE + Math.min(TOWER_MAXUP, towerUp().cap);   // places bought above the new max are not counted: residents stay, nobody new moves in until under 15
-const towerCost = () => BAL.tower;
+const towerCost = () => towerBase();
 // build audit 2026-11-24: places grew x2.3 each (12th 6.8B, 20th 5.33T, never paid back); x1.45: all 20 cost ~25B in total
 function towerWide() { return WORLD === 1 && typeof S !== 'undefined' && !!(S && S.tower && S.tower.wide); }   /* «🏰 Пристройка» bought (hoisted: the layout runs early) */
-const towerWideCost = () => paced(BAL.tower * 0.6, 1);
-const towerCapCost = () => paced(BAL.tower * 0.4 * Math.pow(1.45, towerUp().cap), towerUp().cap + 1);
+const towerWideCost = () => paced(towerBase() * 0.6, 1);
+const towerCapCost = () => paced(towerBase() * 0.4 * Math.pow(1.45, towerUp().cap), towerUp().cap + 1);
 const RES_K = { 4: 0.015, 5: 0.05 };   // coins per second = tuition of the last class x this
 const resRate = (r) => { const li = NCLS - 1; return isOpen(li) ? tuition(li) * (RES_K[r.rk] || 0) * HERO.incK(r) : 0; };   // 8b: × hero level/skills/set (level 1 = ×1)
 const towerRate = () => (towerOpen() ? towerUp().res.reduce((n, r) => n + resRate(r), 0) : 0);
@@ -2759,7 +2761,7 @@ function stepTower(dt) {
 const RETAKE_MAX = 10;
 const retakeLvl = () => towerUp().prep || 0;
 const retakeInterval = () => Math.round(300 * Math.pow(0.85, retakeLvl()));   // 5 min -> ~1 min at level 10
-const retakeCost = () => paced(BAL.tower * 0.15 * Math.pow(2.0, retakeLvl()), retakeLvl() + 1);
+const retakeCost = () => paced(towerBase() * 0.15 * Math.pow(2.0, retakeLvl()), retakeLvl() + 1);
 function stepRetake(dt) {
   const T = towerUp(), FI = CLASSES.findIndex((c) => c.final);
   const helpers = []; for (const [ci, l] of Object.entries(S.helpers || {})) l.forEach((h) => { h.id ||= S.nextId++; helpers.push([+ci, h]); });
@@ -9129,5 +9131,5 @@ if (EDIT) {   // room editor: js/editor.js gets the game's room tools
     get zoom() { return zoom; }, get scale() { return scale; }, get dpr() { return dpr; }, scroller, canvas,
     get layout() { return RLAY; }, setLayout, layBase, layKey, mute: (m) => { localStorage.setItem(SFX_KEY, m ? '0' : '1'); localStorage.setItem('magicschool.music', m ? '0' : '1'); if (m) music.pause(); else musicStart(); },   /* editor sound switch */ pond: () => null, entries: () => LAY_ENT.slice(), walls: (th) => (LAY_WALLS[th] || []).slice(), layPos, layIm, texPart, thumb: (n, th) => { if (n === 'conc') return th === 'DORM2' ? LYALYA.src : (sprites.staff_concierge || {}).src || ''; if (n === 'dm_nest') n = 'dm_nest_canopy'; const im = n && (ITEM_IMS[n] || parts[th + '/' + n] || parts[th + '/iso_' + n] || LAY_IMS[n]); return im ? im.src : ''; },
     zoomAt: (z, x, y) => { setZoom(z, 0, 0, 0, 0); focusTile(x, y, false); } };
-  import('./editor.js?v=631').then((m) => m.initEditor(window.__EDIT_API)).catch((e) => { console.error(e); alert('Редактор не загрузился: ' + e.message); });
+  import('./editor.js?v=632').then((m) => m.initEditor(window.__EDIT_API)).catch((e) => { console.error(e); alert('Редактор не загрузился: ' + e.message); });
 }
