@@ -1,24 +1,24 @@
 // Magic school idle tycoon — v0.3: isometric campus with walking creatures.
 import './clock.js?v=470';   // build audit 2026-11-24: trusted clock (server time), must stay the first import
-import './edit_guard.js?v=632';   // room editor (?edit only): in-memory storage, no cloud
+import './edit_guard.js?v=633';   // room editor (?edit only): in-memory storage, no cloud
 import {
   OFFLINE_CAP_SEC, MAX_DESKS, MAX_ITEM_LEVEL, MAX_TEACHER_LEVEL, MAX_TIME_LEVEL,
   CLASSES, SPECIES, NAMES, MISSIONS, WORLDS, WORLD, META,
-} from './data.js?v=632';
-import { EMOJI_RE, emojiImage, preloadEmoji, watchEmoji, emojiHtml } from './emoji.js?v=632';
-import { initMinigame } from './minigame.js?v=632';
-import { initChests } from './chests.js?v=632';
-import { initValley } from './valley.js?v=632';
-import { initValley2 } from './valley2.js?v=632';   // «Долина» v2 board game behind the flag magicschool.valley2 (tools/_patch/valley2_client.py)
-import { log as glog, tail as gtail, entries as gentries, lineOf as gline, dump as gdump } from './gamelog.js?v=632';
-import { initLore } from './lore.js?v=632';
-import { initAvatar } from './avatar.js?v=632';
-import { initStats } from './stats.js?v=632';
-import { initStudents } from './students.js?v=632';   // student path 1-3 (tools/_patch/students_s8a.py), same ?v as every module
-import { initHeroes, HERO_BAL } from './heroes.js?v=632';   // heroes 8b (tools/_patch/heroes_s8b.py), same ?v as every module
-import { initAnnex } from './annex.js?v=632';   // rework 5c: class annexes (tools/_patch/annex_s5c.py), same ?v as every module   // anonymous play statistics -> lazy /game/stats (report: tools/stats_report.mjs)
-import { ANNEX_BAL } from './annex.js?v=632';   // s7: the starfall theme doubles the observatory's stars (the same module instance)
-import { initToday } from './today.js?v=632';   // rework step 7: the daily bar «☀️ Сегодня» (tools/_patch/today_s7.py), same ?v as every module
+} from './data.js?v=633';
+import { EMOJI_RE, emojiImage, preloadEmoji, watchEmoji, emojiHtml } from './emoji.js?v=633';
+import { initMinigame } from './minigame.js?v=633';
+import { initChests } from './chests.js?v=633';
+import { initValley } from './valley.js?v=633';
+import { initValley2 } from './valley2.js?v=633';   // «Долина» v2 board game behind the flag magicschool.valley2 (tools/_patch/valley2_client.py)
+import { log as glog, tail as gtail, entries as gentries, lineOf as gline, dump as gdump } from './gamelog.js?v=633';
+import { initLore } from './lore.js?v=633';
+import { initAvatar } from './avatar.js?v=633';
+import { initStats } from './stats.js?v=633';
+import { initStudents } from './students.js?v=633';   // student path 1-3 (tools/_patch/students_s8a.py), same ?v as every module
+import { initHeroes, HERO_BAL } from './heroes.js?v=633';   // heroes 8b (tools/_patch/heroes_s8b.py), same ?v as every module
+import { initAnnex } from './annex.js?v=633';   // rework 5c: class annexes (tools/_patch/annex_s5c.py), same ?v as every module   // anonymous play statistics -> lazy /game/stats (report: tools/stats_report.mjs)
+import { ANNEX_BAL } from './annex.js?v=633';   // s7: the starfall theme doubles the observatory's stars (the same module instance)
+import { initToday } from './today.js?v=633';   // rework step 7: the daily bar «☀️ Сегодня» (tools/_patch/today_s7.py), same ?v as every module
 // mini-game «Зельеварка» (match-3, js/minigame.js): a pill on the main screen, its own overlay; the school keeps living under it
 const MG = initMinigame({ state: () => S, earn: (n) => bonus(n), rate: () => rateNow(), save: () => save(), stones: () => stones(), spendStones: (n) => stonesAdd(-n, '', 'mg_cont'), toast: (t) => toast(t), fmt: (n) => fmt(n), emojiHtml, emojiImage,
   audioOut: () => { if (!sfxOn() || document.hidden) return null; const c = audio(); return c && c.state === 'running' ? { c, out: AOUT } : null; },
@@ -125,7 +125,7 @@ const SAVE_KEY = WORLD === 1 ? 'magicschool.save.v2' : 'magicschool.save.v2.w' +
 const saveKeyOf = (w) => (w === 1 ? 'magicschool.save.v2' : 'magicschool.save.v2.w' + w);
 const VERSION = '0.9';
 let STATS = { ev() {}, buy() {} }, spendAct = '';   // js/stats.js after the boot curtain; spendAct: what the next spend() pays for
-const BUILD = 632;   // keep equal to the ?v= number in index.html
+const BUILD = 633;   // keep equal to the ?v= number in index.html
 const $ = (s, r = document) => r.querySelector(s);
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -2284,7 +2284,7 @@ function addComplaint(k, i = -1, why = '') {
 // step (screen time only, quiet time skipped), val(c) = the measure now, lo = lower is better, failNow = no medal is possible any more
 const INSP_KINDS = {
   mood: { name: 'настроение учеников', text: 'среднее настроение учеников за 3 минуты', unit: (v) => Math.round(v) + '%',
-    start: (c) => { const b = Math.min(90, Math.round(norm().mood)); c.tr = { b, s: Math.min(94, b + 6), g: Math.min(97, b + 12) }; c.ms = 0; c.mn = 0; },
+    start: (c) => { const n = Math.round(norm().mood), b = Math.min(88, n - 4); c.tr = { b, s: Math.min(93, n + 3), g: Math.min(97, n + 8) }; c.ms = 0; c.mn = 0; },
     step: (c, d, dt) => { c.ms += avgMood() * dt; c.mn += dt; }, val: (c) => (c.mn ? c.ms / c.mn : avgMood()), now: (c) => `в среднем ${Math.round(INSP_KINDS.mood.val(c))}%` },
   noleave: { name: 'никто не уходит расстроенным', text: 'сколько учеников уйдут расстроенными за 3 минуты', lo: 1, unit: (v) => `ушли не больше ${v}`,
     start: (c) => { const b = Math.max(2, Math.ceil(norm().lpm * INSP_LEN / 60)); c.tr = { b, s: Math.floor(b / 2), g: 0 }; c.lv = 0; },
@@ -2296,11 +2296,11 @@ const INSP_KINDS = {
     val: (c) => c.fz.reduce((m, f) => Math.max(m, f.done != null ? f.done : c.el - f.t0), 0),
     now: (c) => (c.fz.some((f) => f.done == null) ? '⚠️ происшествие! нажми на класс' : `починили за ${Math.round(INSP_KINDS.inc.val(c))} с`), failNow: (c) => INSP_KINDS.inc.val(c) > c.tr.b },
   pass: { name: 'экзамены', text: 'какая доля учеников сдаст экзамены за 3 минуты', unit: (v) => Math.round(v * 100) + '%',
-    start: (c) => { const b = Math.max(0.3, Math.min(0.85, Math.round(norm().pass * 20) / 20)); c.tr = { b, s: Math.min(0.9, b + 0.05), g: Math.min(0.95, b + 0.1) }; c.pp = 0; c.pf = 0; },
+    start: (c) => { const n = Math.round(norm().pass * 100) / 100, b = Math.max(0.3, Math.min(0.85, n - 0.05)); c.tr = { b, s: Math.min(0.9, n + 0.03), g: Math.min(0.95, n + 0.07) }; c.pp = 0; c.pf = 0; },
     step: (c, d) => { c.pp += d.p; c.pf += d.f; }, val: (c) => (c.pp + c.pf >= INSP_PASS_MIN ? c.pp / (c.pp + c.pf) : 0),
     now: (c) => (c.pp + c.pf >= INSP_PASS_MIN ? `сдали ${Math.round(c.pp / (c.pp + c.pf) * 100)}%` : `экзаменов: ${c.pp + c.pf} из ${INSP_PASS_MIN}`) },
   grads: { name: 'выпускники', text: 'сколько выпускников будет за 3 минуты', unit: (v) => String(v),
-    start: (c) => { const E = norm().gpm * INSP_LEN / 60, b = Math.max(1, Math.round(E)), s = Math.max(b + 1, Math.round(E * 1.25)); c.tr = { b, s, g: Math.max(s + 1, Math.round(E * 1.5)) }; c.gg = 0; },
+    start: (c) => { const E = norm().gpm * INSP_LEN / 60, b = Math.max(1, Math.round(E * 0.9)), s = Math.max(b + 1, Math.round(E * 1.1)); c.tr = { b, s, g: Math.max(s + 1, Math.round(E * 1.25)) }; c.gg = 0; },
     step: (c, d) => { c.gg += d.g; }, val: (c) => c.gg, now: (c) => `выпускников: ${c.gg}` },
 };
 function inspForce(c) {   // the check «происшествия» sets its own incidents (only these count: registry B4.4)
@@ -9131,5 +9131,5 @@ if (EDIT) {   // room editor: js/editor.js gets the game's room tools
     get zoom() { return zoom; }, get scale() { return scale; }, get dpr() { return dpr; }, scroller, canvas,
     get layout() { return RLAY; }, setLayout, layBase, layKey, mute: (m) => { localStorage.setItem(SFX_KEY, m ? '0' : '1'); localStorage.setItem('magicschool.music', m ? '0' : '1'); if (m) music.pause(); else musicStart(); },   /* editor sound switch */ pond: () => null, entries: () => LAY_ENT.slice(), walls: (th) => (LAY_WALLS[th] || []).slice(), layPos, layIm, texPart, thumb: (n, th) => { if (n === 'conc') return th === 'DORM2' ? LYALYA.src : (sprites.staff_concierge || {}).src || ''; if (n === 'dm_nest') n = 'dm_nest_canopy'; const im = n && (ITEM_IMS[n] || parts[th + '/' + n] || parts[th + '/iso_' + n] || LAY_IMS[n]); return im ? im.src : ''; },
     zoomAt: (z, x, y) => { setZoom(z, 0, 0, 0, 0); focusTile(x, y, false); } };
-  import('./editor.js?v=632').then((m) => m.initEditor(window.__EDIT_API)).catch((e) => { console.error(e); alert('Редактор не загрузился: ' + e.message); });
+  import('./editor.js?v=633').then((m) => m.initEditor(window.__EDIT_API)).catch((e) => { console.error(e); alert('Редактор не загрузился: ' + e.message); });
 }
