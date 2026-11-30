@@ -91,7 +91,8 @@ async function call(op, body) {
   else {
     let tok = LS('magicschool.valleyTok') || '';
     if (!tok) try { tok = (await Promise.race([A.token(), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 8000))])).tok; } catch (e) { /* view only */ }
-    const r = await fetch(`${URL0}/${op}?w=${W()}`, { method: op === 'state' ? 'GET' : 'POST', headers: { ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(op !== 'state' ? { 'Content-Type': 'application/json' } : {}) }, body: op !== 'state' ? JSON.stringify(body || {}) : undefined, cache: 'no-store' });
+    const go = () => fetch(`${URL0}/${op}?w=${W()}`, { method: op === 'state' ? 'GET' : 'POST', headers: { ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(op !== 'state' ? { 'Content-Type': 'application/json' } : {}) }, body: op !== 'state' ? JSON.stringify(body || {}) : undefined, cache: 'no-store' });
+    let r; for (let k = 0; ; k++) { try { r = await go(); break; } catch (e) { if (k >= 2) throw e; await new Promise((ok) => setTimeout(ok, k ? 2500 : 1000)); } }   // network drop: try again by itself (tester 2026-11-30)
     d = await r.json().catch(() => ({ ok: false }));
   }
   if (d.state) st = d.state; else if (op === 'state' && d.ok) st = d;
