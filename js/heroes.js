@@ -339,15 +339,17 @@ export function initHeroes(api) {
   }
   const ipow = (it) => it.st.reduce((a, b) => a + b, 0);
   const freeItem = (it) => !wornBy(it.id) && !wornElse(it.id);
+  const wantT = (r) => { const p = postOf(r.id); return !p ? '' : p.t === 's' ? 'b' : 's'; };   // build 640: squad -> battle items, mentor / council -> school items
+  const fit = (r, it, w = wantT(r)) => (w && it.t === w ? 1e6 : 0) + ipow(it);
   function bestFree(r, k) {   // strongest free item for slot k (no hero wears it), or null
-    let b = null; for (const it of chest().items) if (it.s === k && freeItem(it) && (!b || ipow(it) > ipow(b) || (ipow(it) === ipow(b) && it.r > b.r))) b = it;
+    let b = null; const w = wantT(r); for (const it of chest().items) if (it.s === k && freeItem(it) && (!b || fit(r, it, w) > fit(r, b, w) || (fit(r, it, w) === fit(r, b, w) && it.r > b.r))) b = it;
     return b;
   }
   function dressBest(r) {   // «Надеть лучшее»: every slot whose free best is stronger; an item of an active set stays on
     const sets = setsOf(r); let n = 0;
     for (let k = 0; k < 4; k++) {
       const cur = r.h.g[k] ? itemById(r.h.g[k]) : null, b = bestFree(r, k);
-      if (!b || (cur && (ipow(b) <= ipow(cur) || (cur.set && sets[cur.set])))) continue;
+      if (!b || (cur && (fit(r, b) <= fit(r, cur) || (cur.set && sets[cur.set])))) continue;
       r.h.g[k] = b.id; n++;
     }
     if (n) { dirty(); syncValley(); }
@@ -591,10 +593,10 @@ export function initHeroes(api) {
     x += h.sk.map((id) => { const k = SK[id]; return `<div class="card up"><span class="remoji">${k.e}</span><div class="grow"><b>${esc(k.n)}</b> <span class="muted">${k.k === 's' ? 'школа' : B.valleyLive ? 'долина' : 'долина · заработает с Долиной'}</span><div class="muted">${k.d(k.v * (1 + 0.25 * h.r))}</div></div></div>`; }).join('') || (h.off ? '' : `<p class="muted">Каждые ${B.skillEvery} уровней герой выбирает одно умение из двух.</p>`);
     if (h.skQ && !B.valleyLive) x += `<p class="muted">🔒 Отложено выборов умения: ${h.skQ} — умения отряда откроются вместе с Долиной.</p>`;   // audit F4
     // gear
-    x += `<h3>Снаряжение</h3>${[0, 1, 2, 3].some((k) => { const c = h.g[k] ? itemById(h.g[k]) : null, b = bestFree(r, k); return b && (!c || (ipow(b) > ipow(c) && !(c.set && sets[c.set]))); }) ? `<button class="btn wide" data-hx="dress:${r.id}">🎒 Надеть лучшее</button>` : ''}<div class="hx-gear">${SLOT.map((sl, k) => { const it = h.g[k] ? itemById(h.g[k]) : null; return `<div class="hx-slot${gearSlot === k ? ' on' : ''}${it ? ' hx-i' + it.r : ''}" data-hx="gslot:${k}"><em>${sl.e}</em><span>${it ? esc(it.n) : sl.n}</span><i>${it ? RAR[it.r].s : 'пусто'}</i></div>`; }).join('')}</div>`;
+    x += `<h3>Снаряжение</h3>${[0, 1, 2, 3].some((k) => { const c = h.g[k] ? itemById(h.g[k]) : null, b = bestFree(r, k); return b && (!c || (fit(r, b) > fit(r, c) && !(c.set && sets[c.set]))); }) ? `<button class="btn wide" data-hx="dress:${r.id}">🎒 Надеть лучшее</button>` : ''}<div class="hx-gear">${SLOT.map((sl, k) => { const it = h.g[k] ? itemById(h.g[k]) : null; return `<div class="hx-slot${gearSlot === k ? ' on' : ''}${it ? ' hx-i' + it.r : ''}" data-hx="gslot:${k}"><em>${sl.e}</em><span>${it ? esc(it.n) : sl.n}</span><i>${it ? RAR[it.r].s : 'пусто'}</i></div>`; }).join('')}</div>`;
     if (Object.keys(sets).length) x += Object.entries(sets).map(([k, m]) => `<p class="muted">${SETS[k].e} Набор «${esc(SETS[k].n)}»${m > 1 ? ' (полный)' : ''}: ${SETS[k].d(m)}</p>`).join('');
     if (gearSlot >= 0) {
-      const cur = h.g[gearSlot], ci = cur ? itemById(cur) : null, cp = ci ? ipow(ci) : 0, A = chest().items.filter((it) => it.s === gearSlot && it.id !== cur && freeItem(it)).sort((a, b) => ipow(b) - ipow(a) || b.r - a.r), L = pickAll ? A : A.slice(0, 12);   // tester fix O-Din #49eo5hgg: free chest items only, strongest first
+      const cur = h.g[gearSlot], ci = cur ? itemById(cur) : null, cp = ci ? ipow(ci) : 0, A = chest().items.filter((it) => it.s === gearSlot && it.id !== cur && freeItem(it)).sort((a, b) => fit(r, b) - fit(r, a) || b.r - a.r), L = pickAll ? A : A.slice(0, 12);   // tester fix O-Din #49eo5hgg: free chest items only, strongest first
       x += `<div class="hx-pick">${cur ? `<button class="btn small ghost" data-hx="unequip:${r.id}:${gearSlot}">Снять в сундук</button>` : ''}${L.map((it) => { const d = ipow(it) - cp; return `<div class="card up hx-row" data-hx="equip:${r.id}:${it.id}"><span class="remoji">${SLOT[it.s].e}</span><div class="grow">${itemLine(it)}</div><b class="hx-d${d > 0 ? ' up' : d < 0 ? ' dn' : ''}">${d > 0 ? '+' : ''}${d}</b></div>`; }).join('') || '<p class="muted">В сундуке нет свободных вещей для этого места.</p>'}${A.length > L.length ? `<button class="btn small ghost" data-hx="pickall">Ещё ${A.length - L.length}</button>` : ''}</div>`;
     }
     // post
