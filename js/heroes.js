@@ -618,7 +618,7 @@ export function initHeroes(api) {
     const pn = power(nw), po = power(o), row = (r, p, t) => `<div class="card up">${api.pic(r)}<div class="grow"><b>${esc(r.name)}</b> ${stars(r.h.r)} <span class="muted">ур. ${r.h.lv}</span><div class="muted">${t} · мощь <b>${p}</b> · ${statLine(stats(r))}</div></div></div>`;
     return `<h3>⚖️ Новичок или ${esc(o.name)}?</h3>${row(nw, pn, 'у двери')}${row(o, po, `слабейший ${api.towerIn()} · ${postTxt(o)}`)}`
       + `<p class="muted">${pn > po ? '💪 Новичок сильнее.' : pn < po ? 'Новичок слабее.' : 'Они равны.'} Проводы: ${esc(o.name)} откроет школу за морем (слава +${Math.round(B.fwFame * 100)} %), его вещи вернутся в сундук, ${esc(nw.name)} займёт его место и пост и получит половину его опыта.</p>`
-      + `<button class="btn wide" data-hx="swap:${o.id}:${nw.id}">👋 Проводить ${esc(o.name)} и принять ${esc(nw.name)}</button><button class="btn wide ghost" data-close>Пусть подождёт</button>`;
+      + `<button class="btn wide" data-hx="swap:${o.id}:${nw.id}">👋 Проводить ${esc(o.name)} и принять ${esc(nw.name)}</button><button class="btn wide ghost" data-hx="deny:${nw.id}">🚪 Отказать ${esc(nw.name)}</button><button class="btn wide ghost" data-close>Пусть подождёт</button>`;
   }
   let swapId = 0;
   function swapPanel() { const nw = tower().wait.find((x) => x.id === swapId); const hd = `<div class="sh-head"><span class="remoji big">⚖️</span><div><h2>Место ${TN().twG}</h2><div class="muted">${tower().res.length} из ${api.towerCap()} мест занято</div></div><button class="x" data-close>✕</button></div>`;
@@ -688,6 +688,7 @@ export function initHeroes(api) {
     else if (a === 'call') call(+p1);
     else if (a === 'fw' && r) { if (confirm(`Проводить ${r.name}? ${r.name} откроет свою школу за морем. Вещи вернутся в сундук, половина опыта перейдёт новичку, слава школы +${Math.round(B.fwFame * 100)} %.`)) { api.farewell(r, null); api.save(); openTab('heroes'); return; } }
     else if (a === 'swap' && r) { const nw = tower().wait.find((x) => x.id === +p2); if (nw) { api.farewell(r, nw); api.save(); api.closePanel(); return; } }
+    else if (a === 'deny') { const T = tower(), j = T.wait.findIndex((x) => x.id === +p1); if (j >= 0) { const nw = T.wait[j]; T.wait.splice(j, 1); api.glog('toast', `🚪 ${nw.name} не принят(а) ${api.towerIn()}`); api.save(); } api.closePanel(); return; }   // build 643
     else if (a === 'swapcard') { swapId = +p1; api.openPanel(swapPanel); return; }
     api.save(); api.refresh();
   });
