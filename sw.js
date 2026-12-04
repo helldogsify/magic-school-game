@@ -11,7 +11,9 @@
 const CACHE = 'magicschool-v4';   // same cache as v4: what phones already hold is used, nothing is downloaded again
 const DAY = 24 * 3600 * 1000;
 self.addEventListener('install', (e) => self.skipWaiting());
-self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+  .then(() => caches.open(CACHE)).then((c) => c.keys().then((L) => Promise.all(L.filter((r) => new URL(r.url).origin !== self.location.origin).map((r) => c.delete(r)))))   // build 644: drop old copies of other servers' answers
+  .then(() => self.clients.claim())));
 const stamp = (res) => { const d = Date.parse(res.headers.get('date') || ''); return Number.isFinite(d) ? d : 0; };
 const same = (a, b) => { const ea = a.headers.get('etag'), eb = b.headers.get('etag'); if (ea || eb) return ea === eb; return a.headers.get('last-modified') === b.headers.get('last-modified') && a.headers.get('content-length') === b.headers.get('content-length'); };
 const webpable = (u) => /\/assets\/(?!emoji\/).*\.png$/i.test(u.pathname);
@@ -36,6 +38,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   if (req.url.includes('/assets/music/') || req.headers.has('range')) return;   // audio streams by ranges: let the browser fetch it directly
   const u = new URL(req.url);
+  if (u.origin !== self.location.origin) return;   // build 644: live data of other servers (valley, cloud, tops) never comes from this cache (the valley of world 2 showed yesterday's copy)
   const asset = u.origin === self.location.origin && req.mode !== 'navigate' && /\/(assets|js|icons)\/|\/style\.css$/.test(u.pathname);
   if (asset) {
     e.respondWith(caches.match(req).then((hit) => {

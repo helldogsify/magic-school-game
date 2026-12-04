@@ -184,7 +184,8 @@ function draw() {
   if (hereC && !battle) for (const [a, b] of E.DIRS) { const c = cellAt(hereC.q + a, hereC.r + b); if (!c || c.o === al || !passC(c) || c.t === 'castle') continue;   // where my squad can strike
     const { x, y } = px(c.q, c.r); hexPath(cx, x, y, s * 0.93); cx.lineWidth = 2 + 1.5 * pulse; cx.strokeStyle = `rgba(255,255,255,${0.45 + 0.5 * pulse})`; cx.setLineDash([5, 4]); cx.stroke(); cx.setLineDash([]); }
   for (const [c, L] of squadCells()) { const { x, y } = px(c.q, c.r); if (!vis(x, y)) continue;   // squads: figures (placeholder: a coloured pawn with the school's emoji)
-    L.forEach((q, k) => { const a = alOf(q.al), ox = (k - (L.length - 1) / 2) * s * 0.5, fx = x + ox, fy = y - s * 0.05, r = s * 0.3;
+    if (L.some((q) => q.mine)) { hexPath(cx, x, y, s * 0.86); cx.lineWidth = 7; cx.strokeStyle = 'rgba(70,30,100,0.85)'; cx.stroke(); cx.lineWidth = 3 + 1.5 * pulse; cx.strokeStyle = `rgba(255,255,255,${0.8 + 0.2 * pulse})`; cx.stroke(); }   // build 644: my squads stand out (white ring on a dark rim: visible on my own alliance's land too)
+    L.forEach((q, k) => { const a = alOf(q.al), ox = (k - (L.length - 1) / 2) * s * 0.5, fx = x + ox, fy = y - s * 0.05, r = s * (q.mine ? 0.36 : 0.3);
       cx.beginPath(); cx.ellipse(fx, fy + r * 1.1, r * 0.9, r * 0.35, 0, 0, 7); cx.fillStyle = 'rgba(0,0,0,0.25)'; cx.fill();
       cx.beginPath(); cx.moveTo(fx - r * 0.8, fy + r * 1.05); cx.quadraticCurveTo(fx, fy - r * 0.2, fx + r * 0.8, fy + r * 1.05); cx.closePath(); cx.fillStyle = a ? a.color : '#888'; cx.fill();
       cx.beginPath(); cx.arc(fx, fy - r * 0.15, r * 0.62, 0, 7); cx.fillStyle = '#fff'; cx.fill(); cx.lineWidth = q.mine ? 3 : 1.5; cx.strokeStyle = q.mine ? (q.id === (me && me.id) ? `rgba(255,200,40,${0.7 + 0.3 * pulse})` : '#f0c24a') : a ? a.color : '#888'; cx.stroke();
