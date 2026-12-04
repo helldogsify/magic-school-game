@@ -285,7 +285,7 @@ export function initStudents(api) {
       C.splice(k, 1); gate().pend = Math.max(0, (gate().pend || 0) - 1);
       const f = api.entryFee(), st = api.stats0(); st.gateLeft = (st.gateLeft || 0) + 1; st.gateLost = (st.gateLost || 0) + f;
       if (shown) { gone.push({ t: clock, f }); M.left++; M.sumLeft++; if (departing.length < 20) departing.push({ sp: o.sp, k, t: performance.now(), gift: o.gift }); }
-      if (o.gift) { api.stats('gifted', { k: 'left', w: Math.round(o.w) }); if (shown && !api.edit()) api.toast(`💨 Одарённый новичок ${o.name} ${o.fn} не дождался места и ушёл`); }
+      if (o.gift) { api.stats('gifted', { k: 'left', w: Math.round(o.w) }); if (shown && !api.edit()) api.glog('toast', `💨 Одарённый новичок ${o.name} ${o.fn} не дождался места и ушёл`); /* build 639: 🔔 list only */ }
     }
   }
 

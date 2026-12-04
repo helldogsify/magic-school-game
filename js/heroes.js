@@ -197,7 +197,9 @@ export function initHeroes(api) {
     dirty();
     api.stats('hero', { k: 'roll', r: r.h.r, g: r.h.gift });
     if (quiet || api.ffwd()) { (H().quiet ||= []).push(r.id); return; }   // one summary card later (no journal line per hero)
-    api.glog('imp', `🦸 ${r.name} стал героем: ${RAR[r.h.r].s} ${RAR[r.h.r].n}`);
+    const big = r.h.r >= 2 || heroes().length <= 1;   // build 639 (tester О-Дин №49eo5hgg «Зачем все это хранить в летописях?»): only the first hero and ⭐⭐⭐+ make a moment
+    api.glog(big ? 'imp' : 'toast', `🦸 ${r.name} стал героем: ${RAR[r.h.r].s} ${RAR[r.h.r].n}`);
+    if (!big) return;
     if (api.tkNote) api.tkNote('🦸', `${r.name} поселил(ась) в башне и стал(а) героем — ${RAR[r.h.r].n.toLowerCase()}. Начинаю для него(неё) новую страницу.`, 'hero_' + r.id);   // tikhon_chronicler, PLACEHOLDER text for Maria
     api.iq('cel', 'hero_' + r.id, revealFn(r.id));
   }
@@ -228,7 +230,7 @@ export function initHeroes(api) {
     while (h.lv < maxLv(h) && h.xp >= B.xpNeed(h.lv)) {
       h.xp -= B.xpNeed(h.lv); h.lv++; dirty();
       if (h.lv % B.skillEvery === 0 && !h.off) offer(r);
-      if (!api.ffwd()) api.toast(`⬆️ ${r.name}: уровень ${h.lv}${h.off ? ' · выбери умение' : ''}`);
+      if (!api.ffwd()) { const t = `⬆️ ${r.name}: уровень ${h.lv}${h.off ? ' · выбери умение' : ''}`; if (h.off) api.toast(t); else api.glog('toast', t); }   /* build 639: a plain level-up goes to the 🔔 list */
       api.stats('hero', { k: 'lv', l: h.lv, r: h.r });
     }
     if (h.lv >= maxLv(h)) h.xp = 0;

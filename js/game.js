@@ -1,24 +1,24 @@
 // Magic school idle tycoon — v0.3: isometric campus with walking creatures.
 import './clock.js?v=470';   // build audit 2026-11-24: trusted clock (server time), must stay the first import
-import './edit_guard.js?v=638';   // room editor (?edit only): in-memory storage, no cloud
+import './edit_guard.js?v=639';   // room editor (?edit only): in-memory storage, no cloud
 import {
   OFFLINE_CAP_SEC, MAX_DESKS, MAX_ITEM_LEVEL, MAX_TEACHER_LEVEL, MAX_TIME_LEVEL,
   CLASSES, SPECIES, NAMES, MISSIONS, WORLDS, WORLD, META,
-} from './data.js?v=638';
-import { EMOJI_RE, emojiImage, preloadEmoji, watchEmoji, emojiHtml } from './emoji.js?v=638';
-import { initMinigame } from './minigame.js?v=638';
-import { initChests } from './chests.js?v=638';
-import { initValley } from './valley.js?v=638';
-import { initValley2 } from './valley2.js?v=638';   // «Долина» v2 board game behind the flag magicschool.valley2 (tools/_patch/valley2_client.py)
-import { log as glog, tail as gtail, entries as gentries, lineOf as gline, dump as gdump } from './gamelog.js?v=638';
-import { initLore } from './lore.js?v=638';
-import { initAvatar } from './avatar.js?v=638';
-import { initStats } from './stats.js?v=638';
-import { initStudents } from './students.js?v=638';   // student path 1-3 (tools/_patch/students_s8a.py), same ?v as every module
-import { initHeroes, HERO_BAL } from './heroes.js?v=638';   // heroes 8b (tools/_patch/heroes_s8b.py), same ?v as every module
-import { initAnnex } from './annex.js?v=638';   // rework 5c: class annexes (tools/_patch/annex_s5c.py), same ?v as every module   // anonymous play statistics -> lazy /game/stats (report: tools/stats_report.mjs)
-import { ANNEX_BAL } from './annex.js?v=638';   // s7: the starfall theme doubles the observatory's stars (the same module instance)
-import { initToday } from './today.js?v=638';   // rework step 7: the daily bar «☀️ Сегодня» (tools/_patch/today_s7.py), same ?v as every module
+} from './data.js?v=639';
+import { EMOJI_RE, emojiImage, preloadEmoji, watchEmoji, emojiHtml } from './emoji.js?v=639';
+import { initMinigame } from './minigame.js?v=639';
+import { initChests } from './chests.js?v=639';
+import { initValley } from './valley.js?v=639';
+import { initValley2 } from './valley2.js?v=639';   // «Долина» v2 board game behind the flag magicschool.valley2 (tools/_patch/valley2_client.py)
+import { log as glog, tail as gtail, entries as gentries, lineOf as gline, dump as gdump } from './gamelog.js?v=639';
+import { initLore } from './lore.js?v=639';
+import { initAvatar } from './avatar.js?v=639';
+import { initStats } from './stats.js?v=639';
+import { initStudents } from './students.js?v=639';   // student path 1-3 (tools/_patch/students_s8a.py), same ?v as every module
+import { initHeroes, HERO_BAL } from './heroes.js?v=639';   // heroes 8b (tools/_patch/heroes_s8b.py), same ?v as every module
+import { initAnnex } from './annex.js?v=639';   // rework 5c: class annexes (tools/_patch/annex_s5c.py), same ?v as every module   // anonymous play statistics -> lazy /game/stats (report: tools/stats_report.mjs)
+import { ANNEX_BAL } from './annex.js?v=639';   // s7: the starfall theme doubles the observatory's stars (the same module instance)
+import { initToday } from './today.js?v=639';   // rework step 7: the daily bar «☀️ Сегодня» (tools/_patch/today_s7.py), same ?v as every module
 // mini-game «Зельеварка» (match-3, js/minigame.js): a pill on the main screen, its own overlay; the school keeps living under it
 const MG = initMinigame({ state: () => S, earn: (n) => bonus(n), rate: () => rateNow(), save: () => save(), stones: () => stones(), spendStones: (n) => stonesAdd(-n, '', 'mg_cont'), toast: (t) => toast(t), fmt: (n) => fmt(n), emojiHtml, emojiImage,
   audioOut: () => { if (!sfxOn() || document.hidden) return null; const c = audio(); return c && c.state === 'running' ? { c, out: AOUT } : null; },
@@ -125,7 +125,7 @@ const SAVE_KEY = WORLD === 1 ? 'magicschool.save.v2' : 'magicschool.save.v2.w' +
 const saveKeyOf = (w) => (w === 1 ? 'magicschool.save.v2' : 'magicschool.save.v2.w' + w);
 const VERSION = '0.9';
 let STATS = { ev() {}, buy() {} }, spendAct = '';   // js/stats.js after the boot curtain; spendAct: what the next spend() pays for
-const BUILD = 638;   // keep equal to the ?v= number in index.html
+const BUILD = 639;   // keep equal to the ?v= number in index.html
 const $ = (s, r = document) => r.querySelector(s);
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -1415,7 +1415,7 @@ function leaveSchool(a) {   // no room anywhere: the student is upset and goes h
   S.stats.left = (S.stats.left || 0) + 1; STU.ev(a, 'left'); review(a, leaverStars());
   { const ic = S.insp && S.insp.cur; if (ic && ic.kind === 'noleave' && !ffwd) {   // the check is on: say who left and why (her yes 2026-11-30)
     const st = a.state, why = st === 'sleep' ? 'долго ждал места в спальне' : (st === 'wait' || st === 'walkwait') && CLASSES[a.c] ? `долго ждал парту в «${CLASSES[a.c].name}»` : st === 'cbench' ? 'долго ждал на скамейке в коридоре' : 'для него не нашлось места';
-    toast(`💔 Ученик ушёл расстроенным${a.name ? ': ' + a.name : ''} (${why})`); } }
+    note(`💔 Ушёл расстроенным: ${a.name || 'ученик'} (${why})`); toast(`💔 Ушёл расстроенным: ${why}`, 1); } }
   const want = Math.min(S.coins, Math.round((a.paid || fee()) * refundRate())), back = Math.max(0, Math.min(want, Math.floor(S.refBud ?? refundCap())));   // build 275: the refund cap
   if (back > 0) { S.refBud = (S.refBud ?? refundCap()) - back; spendOut(back, 'refunded'); popup(`−${fmt(back)}`, a.x, a.y, '#e0245e', 60); }
   if (want > back) S.stats.unpaid = (S.stats.unpaid || 0) + (want - back);   // the till is empty this minute: he leaves without (all of) his money
@@ -2163,7 +2163,7 @@ const incGap = () => (INC_MIN + INC_MAX) / 2 * (1 + 0.1 * dirLvl('keeper'));
 const incAwayLoss = () => { const n = CLASSES.filter((c, i) => isOpen(i)).length || 1; return Math.min(1, incFixT() / (incGap() * n)); };   // share of class time stopped (formula estimate, «примерно»)
 const incAwayPct = () => String(Math.max(0.1, Math.round(incAwayLoss() * 1000) / 10)).replace('.', ',');
 function incEnd(i, how, live) {   // an incident ends without a tap: by itself or by the caretaker
-  const x = S.inc[i]; delete S.inc[i]; inspIncDone(i, x);
+  const x = S.inc[i]; delete S.inc[i]; alertOff(i); inspIncDone(i, x);
   if (!live) return;
   const s = slotOf(i); if (s) popup(how === 'care' ? `${CARE_EMO} Починено!` : '✨ Прошло само', (s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, '#2f9e7a', 50);
   if (how === 'care') sfx('fixed'); dirtyPanel = true;
@@ -2188,14 +2188,14 @@ function stepIncidents(dt, live) {
   const i = rnd(open); S.inc[i] = { k: Math.random() < 0.3 ? 'g' : 'c', t: 0 };
   if (!live) { incAwayN++; return; }   // away: no sound, toast or hint
   sfx(incSound(i)); glog('event', 'происшествие: ' + CLASSES[i].name, WORLD);
-  const [e, txt] = incInfo(i); toast(`${e} ${CLASSES[i].name}: ${txt}! Нажми на класс`); try { navigator.vibrate?.(80); } catch (er) { /* no vibration */ }
+  const [e, txt] = incInfo(i); toastAlert(`${e} ${CLASSES[i].name}: ${txt}! Нажми на класс`, i); try { navigator.vibrate?.(80); } catch (er) { /* no vibration */ }
   hintOnce('inc', '💥', 'Происшествие!', WORLD === 1 ? `В классе «${CLASSES[i].name}» ${txt}. Урок остановился, ученики носятся по классу. Нажми на этот класс — всё починится сразу, ученики обрадуются, а родители скажут спасибо монетками. Если не трогать, ${careOn() ? 'придёт завхоз и починит' : `через ${INC_SELF} секунд пройдёт само`}, но урок постоит. Завхоза можно нанять в кабинете директора.`
     : `В классе «${CLASSES[i].name}» ${txt}. Урок остановился, ученики носятся по классу. Закрой подсказку и нажми на этот класс — всё починится. Если не трогать, через 10 минут пройдёт само, но школа потеряет монеты.`);
   dirtyPanel = true;
 }
 function fixIncident(i) {   // a tap on the class in trouble
   sfx('fixed');
-  const x = S.inc[i]; delete S.inc[i]; inspIncDone(i, x);
+  const x = S.inc[i]; delete S.inc[i]; alertOff(i); inspIncDone(i, x);
   for (const a of agents) if (a.c === i && a.state === 'study') { a.mood = Math.min(100, moodOf(a) + 10); popup(rnd(['😄', '🥰', '💖']), a.x, a.y, '#ff6fa3', 44); }   // everyone is relieved
   S.stats.fixed = (S.stats.fixed || 0) + 1;
   const s = slotOf(i), cx = (s.x0 + s.x1) / 2, cy = (s.y0 + s.y1) / 2; popup('✨ Починено!', cx, cy, '#2f9e7a', 50);
@@ -2309,7 +2309,7 @@ const INSP_KINDS = {
 function inspForce(c) {   // the check «происшествия» sets its own incidents (only these count: registry B4.4)
   const open = CLASSES.map((x, i) => i).filter((i) => isOpen(i) && !(S.inc && S.inc[i])); if (!open.length) return;
   const i = rnd(open); S.inc ||= {}; S.inc[i] = { k: 'c', t: 0, ins: 1 }; c.fz.push({ i, t0: c.el, done: null });
-  sfx(incSound(i)); const [e, txt] = incInfo(i); toast(`${e} ${CLASSES[i].name}: ${txt}! Нажми на класс`);
+  sfx(incSound(i)); const [e, txt] = incInfo(i); toastAlert(`${e} ${CLASSES[i].name}: ${txt}! Нажми на класс`, i);
 }
 function inspIncDone(i, x) {   // any incident ended (tap, caretaker, by itself): the normal fix time; the check's own ones are timed
   if (x && S.norm) S.norm.incT += ((x.t || 0) - S.norm.incT) * 0.2;
@@ -2739,7 +2739,7 @@ function towerAdmit(a) {   // the graduate walks from the garden into the tower 
     HERO.enter(r, a);   // 8b: he becomes a hero (free roll, card-flip reveal through the window queue)
     STU.carry(a, r, 't');   // s8c: his life log goes with him (biography)
     walk(a, s.x0 + 1.5 + Math.random() * 3, s.y0 + 1.5 + Math.random() * 3, () => { a.gone = true; popup(TW.emo, a.x, a.y, '#7b5cd6', 44); });
-    if (!ffwd) toast(`${TW.emo} ${STU.full(a)} (${resTitle(r)}) поселился ${TW.inN}`);
+    if (!ffwd) note(`${TW.emo} ${STU.full(a)} (${resTitle(r)}) поселился ${TW.inN}`);
   } else if (T.wait.length < TOWER_WAIT) {
     T.wait.push(r); HERO.enter(r, a); STU.carry(a, r, 't'); a.state = 'walk'; a.goal = { t: 'tw' };
     walk(a, s.x0 + 2.4 + (T.wait.length - 1) * 0.7, s.y0 - 0.5, () => { a.gone = true; });
@@ -2781,7 +2781,7 @@ function stepRetake(dt) {
   const [d] = ci < 0 ? SLOTS.TOWER.door : slotOf(ci).door;
   const a = { id: S.nextId++, sp: r.sp, rk: 4, el: 0, name: r.name, x: d[0] + 0.5, y: d[1] + 0.5, z: 0, path: [], speed: 2.5, state: 'walk', onArrive: null, flip: false, t: 0, dur: 1, c: -1, desk: -1, ph: Math.random() * 6, mood: 95, paid: 0, retake: r.id };
   agents.push(a);
-  if (!ffwd) toast(`📜 ${r.name} (${TW.elder}) пошёл пересдавать экзамен на ${TW.masterA}`);
+  if (!ffwd) note(`📜 ${r.name} (${TW.elder}) пошёл пересдавать экзамен на ${TW.masterA}`);
   goClass(a, FI);
 }
 // ---- master-classes (her choice 2026-11-22, variant 1): masters do not study any more, so their album cards never grew.
@@ -2815,7 +2815,7 @@ function stepMasterClass(dt) {
   const [d] = ci < 0 ? SLOTS.TOWER.door : slotOf(ci).door;
   const a = { id: S.nextId++, sp: r.sp, rk: 5, el: r.el || 0, name: r.name, x: d[0] + 0.5, y: d[1] + 0.5, z: 0, path: [], speed: 2.5, state: 'walk', onArrive: null, flip: false, t: 0, dur: MC_DUR, c: -1, mcC: i, desk: -1, ph: Math.random() * 6, mood: 100, paid: 0, mcls: r.id, mcHome: ci };
   agents.push(a);
-  toast(`✨ ${r.name} (${resTitle({ rk: 5, el: r.el || 0 })}) идёт вести мастер-класс в «${CLASSES[i].name}»`);
+  note(`✨ ${r.name} (${resTitle({ rk: 5, el: r.el || 0 })}) идёт вести мастер-класс в «${CLASSES[i].name}»`);
   const tp = teacherPos(i), s = slotOf(i);
   walk(a, Math.max(s.x0 + 0.8, tp.x - 2.2), tp.y + 0.5, () => { a.state = 'mclass'; a.t = 0; faceTeacher(a, i); a.back = false; a.flip = !a.flip; });   // faces the class
 }
@@ -2837,7 +2837,7 @@ function retakeHome(a) {   // back from the exam hall: update the resident, walk
     const h = l[k]; STU.promo(h, a.rk || 4, a.el || 0); h.rk = a.rk || 4; h.el = a.el || 0; h.away = false;
     if (h.rk === 5 && towerOpen() && T.res.length < towerCap()) {   // a new master moves into the tower, his helper place is free again
       l.splice(k, 1); T.res.push({ sp: h.sp, rk: 5, el: h.el, name: h.name, t: Date.now(), id: h.id }); HERO.enter(T.res[T.res.length - 1], h); if (h.lg) { T.res[T.res.length - 1].lg = h.lg; T.res[T.res.length - 1].gift = h.gift; }   /* s8c */
-      if (!ffwd) toast(`${TW.emo} ${h.name} (${resTitle(h)}) переехал ${TW.inN}`);
+      if (!ffwd) note(`${TW.emo} ${h.name} (${resTitle(h)}) переехал ${TW.inN}`);
       break;
     }
     const [, dh] = slotOf(+ci).door; a.c = -1; a.state = 'walk'; a.goal = { t: 'tw' };
@@ -2938,11 +2938,11 @@ function helperAdmit(a) {
   if (a.rk === 4) [i, k] = elderSlot(a.sp); else i = helperSlot(a.sp);
   if (i < 0) return false;
   const list = (helpersAll()[i] ||= []);
-  if (k >= 0) { const old = list.splice(k, 1)[0]; if (!ffwd) toast(`🎓 ${old.name} (${TW.mage}) уступил место: пришёл ${TW.elder}, а он выпустился`); }
+  if (k >= 0) { const old = list.splice(k, 1)[0]; if (!ffwd) note(`🎓 ${old.name} (${TW.mage}) уступил место: пришёл ${TW.elder}, а он выпустился`); }
   list.push({ sp: a.sp, name: STU.full(a), rk: a.rk, el: 0, id: S.nextId++ }); STU.carry(a, list[list.length - 1], 'h', i);   // s8c: life log   // taken at once; the walk back to the class is for the eye
   const [, h] = slotOf(i).door; a.state = 'walk'; a.goal = { t: 'tw' };
   walk(a, h[0] + 0.5, h[1] + 0.5, () => { a.gone = true; });
-  if (!ffwd) toast(`🪄 ${STU.full(a)} (${RANKS[a.rk]}) остался помогать: ${CLASSES[i].emoji} ${CLASSES[i].name}`);
+  if (!ffwd) note(`🪄 ${STU.full(a)} (${RANKS[a.rk]}) остался помогать: ${CLASSES[i].emoji} ${CLASSES[i].name}`);
   return true;
 }
 const helpPaths = {};
@@ -7802,8 +7802,15 @@ function updateHud() {
   renderMission(); renderInsp(); renderTkBtn();
   const sb = $('#spbtn'); if (sb) sb.classList.toggle('ready', FORM_KEYS.some((k) => formReady(k) && S.coins >= formCost(k)));   // glows when a card level can be bought (back on the screen, build 306)
 }
-function toast(t) {   // 6d: an identical toast on screen is not repeated, it counts «×N»
-  glog('toast', t, WORLD); const fx = $('#fx'), same = [...fx.querySelectorAll('.toast')].find((x) => x.dataset.t === t);
+function note(t) { glog('toast', t, WORLD); }   // build 639 (tester О-Дин №49eo5hgg «кто ушел, пришёл - это можно просто фоном пускать, как журнал»): 🔔 list only, no toast
+function toastAlert(t, i) {   // build 639: an incident stands out — red, below the normal toasts, stays until the class is fixed (max 12 s)
+  glog('toast', t, WORLD); alertOff(i);
+  if (!document.getElementById('alertcss')) { const st = document.createElement('style'); st.id = 'alertcss'; st.textContent = '.toast.alert{top:calc(var(--safe-t) + 150px);background:#c0304ef5;font-weight:700;font-size:15px;z-index:6;box-shadow:0 4px 14px #0006;animation:alertIn .25s ease forwards,alertPulse 1.4s ease-in-out .25s infinite}@keyframes alertIn{0%{opacity:0;transform:translate(-50%,10px)}100%{opacity:1;transform:translate(-50%,0)}}@keyframes alertPulse{50%{background:#e0405ef5}}'; document.head.appendChild(st); }
+  const d = document.createElement('div'); d.className = 'toast alert'; d.dataset.inc = i; d.textContent = t; $('#fx').appendChild(d); d._tm = setTimeout(() => d.remove(), 12000);
+}
+function alertOff(i) { const d = document.querySelector(`#fx .toast.alert[data-inc="${i}"]`); if (d) { clearTimeout(d._tm); d.remove(); } }
+function toast(t, quietLog) {   // 6d: an identical toast on screen is not repeated, it counts «×N»; quietLog: the caller already wrote the 🔔 line
+  if (!quietLog) glog('toast', t, WORLD); const fx = $('#fx'), same = [...fx.querySelectorAll('.toast')].find((x) => x.dataset.t === t);
   if (same) { const n = (+same.dataset.n || 1) + 1; same.dataset.n = n; same.textContent = `${t} ×${n}`; clearTimeout(same._tm); same._tm = setTimeout(() => same.remove(), 1900); return; }
   const d = document.createElement('div'); d.className = 'toast'; d.dataset.t = t; d.textContent = t; fx.appendChild(d); d._tm = setTimeout(() => d.remove(), 1900);
 }
@@ -9134,5 +9141,5 @@ if (EDIT) {   // room editor: js/editor.js gets the game's room tools
     get zoom() { return zoom; }, get scale() { return scale; }, get dpr() { return dpr; }, scroller, canvas,
     get layout() { return RLAY; }, setLayout, layBase, layKey, mute: (m) => { localStorage.setItem(SFX_KEY, m ? '0' : '1'); localStorage.setItem('magicschool.music', m ? '0' : '1'); if (m) music.pause(); else musicStart(); },   /* editor sound switch */ pond: () => null, entries: () => LAY_ENT.slice(), walls: (th) => (LAY_WALLS[th] || []).slice(), layPos, layIm, texPart, thumb: (n, th) => { if (n === 'conc') return th === 'DORM2' ? LYALYA.src : (sprites.staff_concierge || {}).src || ''; if (n === 'dm_nest') n = 'dm_nest_canopy'; const im = n && (ITEM_IMS[n] || parts[th + '/' + n] || parts[th + '/iso_' + n] || LAY_IMS[n]); return im ? im.src : ''; },
     zoomAt: (z, x, y) => { setZoom(z, 0, 0, 0, 0); focusTile(x, y, false); } };
-  import('./editor.js?v=638').then((m) => m.initEditor(window.__EDIT_API)).catch((e) => { console.error(e); alert('Редактор не загрузился: ' + e.message); });
+  import('./editor.js?v=639').then((m) => m.initEditor(window.__EDIT_API)).catch((e) => { console.error(e); alert('Редактор не загрузился: ' + e.message); });
 }
