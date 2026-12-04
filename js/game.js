@@ -1,24 +1,24 @@
 // Magic school idle tycoon — v0.3: isometric campus with walking creatures.
 import './clock.js?v=470';   // build audit 2026-11-24: trusted clock (server time), must stay the first import
-import './edit_guard.js?v=641';   // room editor (?edit only): in-memory storage, no cloud
+import './edit_guard.js?v=642';   // room editor (?edit only): in-memory storage, no cloud
 import {
   OFFLINE_CAP_SEC, MAX_DESKS, MAX_ITEM_LEVEL, MAX_TEACHER_LEVEL, MAX_TIME_LEVEL,
   CLASSES, SPECIES, NAMES, MISSIONS, WORLDS, WORLD, META,
-} from './data.js?v=641';
-import { EMOJI_RE, emojiImage, preloadEmoji, watchEmoji, emojiHtml } from './emoji.js?v=641';
-import { initMinigame } from './minigame.js?v=641';
-import { initChests } from './chests.js?v=641';
-import { initValley } from './valley.js?v=641';
-import { initValley2 } from './valley2.js?v=641';   // «Долина» v2 board game behind the flag magicschool.valley2 (tools/_patch/valley2_client.py)
-import { log as glog, tail as gtail, entries as gentries, lineOf as gline, dump as gdump } from './gamelog.js?v=641';
-import { initLore } from './lore.js?v=641';
-import { initAvatar } from './avatar.js?v=641';
-import { initStats } from './stats.js?v=641';
-import { initStudents } from './students.js?v=641';   // student path 1-3 (tools/_patch/students_s8a.py), same ?v as every module
-import { initHeroes, HERO_BAL } from './heroes.js?v=641';   // heroes 8b (tools/_patch/heroes_s8b.py), same ?v as every module
-import { initAnnex } from './annex.js?v=641';   // rework 5c: class annexes (tools/_patch/annex_s5c.py), same ?v as every module   // anonymous play statistics -> lazy /game/stats (report: tools/stats_report.mjs)
-import { ANNEX_BAL } from './annex.js?v=641';   // s7: the starfall theme doubles the observatory's stars (the same module instance)
-import { initToday } from './today.js?v=641';   // rework step 7: the daily bar «☀️ Сегодня» (tools/_patch/today_s7.py), same ?v as every module
+} from './data.js?v=642';
+import { EMOJI_RE, emojiImage, preloadEmoji, watchEmoji, emojiHtml } from './emoji.js?v=642';
+import { initMinigame } from './minigame.js?v=642';
+import { initChests } from './chests.js?v=642';
+import { initValley } from './valley.js?v=642';
+import { initValley2 } from './valley2.js?v=642';   // «Долина» v2 board game behind the flag magicschool.valley2 (tools/_patch/valley2_client.py)
+import { log as glog, tail as gtail, entries as gentries, lineOf as gline, dump as gdump } from './gamelog.js?v=642';
+import { initLore } from './lore.js?v=642';
+import { initAvatar } from './avatar.js?v=642';
+import { initStats } from './stats.js?v=642';
+import { initStudents } from './students.js?v=642';   // student path 1-3 (tools/_patch/students_s8a.py), same ?v as every module
+import { initHeroes, HERO_BAL } from './heroes.js?v=642';   // heroes 8b (tools/_patch/heroes_s8b.py), same ?v as every module
+import { initAnnex } from './annex.js?v=642';   // rework 5c: class annexes (tools/_patch/annex_s5c.py), same ?v as every module   // anonymous play statistics -> lazy /game/stats (report: tools/stats_report.mjs)
+import { ANNEX_BAL } from './annex.js?v=642';   // s7: the starfall theme doubles the observatory's stars (the same module instance)
+import { initToday } from './today.js?v=642';   // rework step 7: the daily bar «☀️ Сегодня» (tools/_patch/today_s7.py), same ?v as every module
 // mini-game «Зельеварка» (match-3, js/minigame.js): a pill on the main screen, its own overlay; the school keeps living under it
 const MG = initMinigame({ state: () => S, earn: (n) => bonus(n), rate: () => rateNow(), save: () => save(), stones: () => stones(), spendStones: (n) => stonesAdd(-n, '', 'mg_cont'), toast: (t) => toast(t), fmt: (n) => fmt(n), emojiHtml, emojiImage,
   audioOut: () => { if (!sfxOn() || document.hidden) return null; const c = audio(); return c && c.state === 'running' ? { c, out: AOUT } : null; },
@@ -125,7 +125,7 @@ const SAVE_KEY = WORLD === 1 ? 'magicschool.save.v2' : 'magicschool.save.v2.w' +
 const saveKeyOf = (w) => (w === 1 ? 'magicschool.save.v2' : 'magicschool.save.v2.w' + w);
 const VERSION = '0.9';
 let STATS = { ev() {}, buy() {} }, spendAct = '';   // js/stats.js after the boot curtain; spendAct: what the next spend() pays for
-const BUILD = 641;   // keep equal to the ?v= number in index.html
+const BUILD = 642;   // keep equal to the ?v= number in index.html
 const $ = (s, r = document) => r.querySelector(s);
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -3688,9 +3688,14 @@ for (const [k, a] of Object.entries(ART)) { const im = new Image(); im.onload = 
 const popups = [];
 function popup(t, x, y, color, lift = 30) { popups.push({ text: t, x, y, color, t: 0, lift }); }
 
+let dprAuto = 2, dprChk = 0;   // build 642: 1.5 on a phone that cannot draw a big school fast enough (dprStep)
+function dprStep(now) {   // every 3 s: average render > 20 ms -> dpr 1.5; < 9 ms -> back to 2 (hysteresis, no flip-flop)
+  if (now - dprChk < 3000) return; dprChk = now; if ((window.devicePixelRatio || 1) <= 1.5) return;
+  const want = renderMs > 20 ? 1.5 : renderMs < 9 ? 2 : dprAuto; if (want !== dprAuto) { dprAuto = want; resize(); glog('app', `чёткость карты ${want}`, WORLD); }
+}
 function resize() {
   const r = scroller.getBoundingClientRect();
-  dpr = Math.min(window.__dprCap || 2, window.devicePixelRatio || 1);   // 2, not 3: a 3x iPhone drew 2.25x more pixels every frame and got hot (tester 2026-11-23); the picture looks the same
+  dpr = Math.min(window.__dprCap || dprAuto, window.devicePixelRatio || 1);   // 2, not 3: a 3x iPhone drew 2.25x more pixels every frame and got hot (tester 2026-11-23); the picture looks the same
   viewW = r.width; viewH = r.height;
   viewW = r.width; viewH = r.height; zoom = Math.max(zoom, minZoom());
   scale = (refW(r.width) / BASEW) * zoom * ROOMS_K;
@@ -4387,7 +4392,7 @@ function drawDayNight() {
   if (L >= 0.08) { const k = scale * dpr, ox = scroller.scrollLeft * dpr, oy = scroller.scrollTop * dpr, pool = dnPool(L); mx.globalCompositeOperation = 'lighten';   // her «Свет из дверей выглядит странно»: door light and the students' lantern light lift the darkness (capped), no additive white blobs
     const put = (x, y, rx, ry) => { const m = P(x, y); mx.drawImage(pool, m.x * k - ox - rx * k, m.y * k - oy - ry * k, rx * 2 * k, ry * 2 * k); };
     for (const q of lit) for (const d of [q.s.door, ...(q.s.extra || [])]) { if (d && d[1]) put(d[1][0] + 0.5, d[1][1] + 0.5, HW * 1.6, HH * 1.6); }
-    for (const a of agents) { if (a.state === 'fly' || a.state === 'vanish') continue; const rg = regAt(Math.floor(a.x), Math.floor(a.y)); if (rg && rg !== 'hall' && rg !== 'path') continue; put(a.x, a.y, HW * 0.9, HH * 1.3); } }   // her «что-то вечернее, лампы светятся»: rooms get a warm evening lamplight, a little dimmer than the day
+    for (const a of agents) { if (a.state === 'fly' || a.state === 'vanish') continue; { const m0 = P(a.x, a.y); if (!onScreen(m0.x, m0.y)) continue; } const rg = regAt(Math.floor(a.x), Math.floor(a.y)); if (rg && rg !== 'hall' && rg !== 'path') continue; put(a.x, a.y, HW * 0.9, HH * 1.3); } }   // her «что-то вечернее, лампы светятся»: rooms get a warm evening lamplight, a little dimmer than the day
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(mc, 0, 0);
   ctx.restore();
   if (D.rim > 0.02) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; const W1 = ctx.canvas.width, H1 = ctx.canvas.height, g2 = ctx.createRadialGradient(D.side < 0 ? 0 : W1, H1 * 0.15, 0, D.side < 0 ? 0 : W1, H1 * 0.15, Math.max(W1, H1) * 0.95);
@@ -4400,7 +4405,7 @@ function drawDayNight() {
     const pool = P((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2), pr = Math.max(W, D) * HW * 0.75; ctx.globalAlpha = 0.22 * L; ctx.drawImage(glowSprite('255,190,110'), pool.x - pr, pool.y - pr * 0.6, pr * 2, pr * 1.2);
     const rc = roomCache[Object.keys(SLOTS).find((k) => SLOTS[k] === s)]; for (const l of (rc && rc.lamps) || []) lampGlow(l, T, L); }   // her pick «1»: the lamps painted in the room light up
   for (const l of frameLamps) lampGlow(l, T, L);   // candles, braziers, cauldron fires standing on the floor
-  for (const a of agents) { if (a.state === 'fly' || a.state === 'vanish') continue; const rg = regAt(Math.floor(a.x), Math.floor(a.y)); if (rg && rg !== 'hall' && rg !== 'path') continue;   // the little lantern each student carries outside
+  for (const a of agents) { if (a.state === 'fly' || a.state === 'vanish') continue; { const m0 = P(a.x, a.y); if (!onScreen(m0.x, m0.y)) continue; } const rg = regAt(Math.floor(a.x), Math.floor(a.y)); if (rg && rg !== 'hall' && rg !== 'path') continue;   // the little lantern each student carries outside
     const m = P(a.x, a.y); if (!onScreen(m.x, m.y)) continue; const f = 0.85 + 0.15 * Math.sin(T * 4 + a.id), lx = m.x + (a.flip ? -9 : 9), ly = m.y - 12 - (a.z || 0); ctx.globalAlpha = 0.8 * L * f; ctx.drawImage(glowSprite('255,225,150'), lx - 4, ly - 4, 8, 8); }
   for (const o of OUTDOOR) { const d = DN_LIGHT[o.n]; if (!d || o.px === undefined || o.px < VIEW.x0 - 80 || o.px > VIEW.x1 + 80 || o.py < VIEW.y0 - 40 || o.py > VIEW.y1 + 200) continue;
     const lit1 = DN_ALWAYS.has(o.n) ? L : Math.max(0, Math.min(1, (L - lampOn(o)) / 0.08)); if (lit1 <= 0) continue;   // her pick «5»: the lamplighter lights them one by one from the gate inwards (and puts them out in the morning)
@@ -8740,7 +8745,7 @@ window.addEventListener('scroll', () => { inputAt = performance.now(); }, { pass
 function frame(now) {
   if (bootOn && bootFrame(now)) { requestAnimationFrame(frame); return; }   // loading screen (bootFrame)
   const vlOpen = VALLEY2.isOpen() || VALLEY.isOpen();   // build valley_perf.py: a full-screen valley hides the school
-  if (now - drawnAt < (vlOpen || now - inputAt > 1500 ? 28 : 12)) { fpsStat.skipped++; requestAnimationFrame(frame); return; }   // 'last' is not moved: the next frame lives through both
+  if (now - drawnAt < (vlOpen ? 28 : now - inputAt > 1500 ? Math.min(90, Math.max(28, 2 * renderMs)) : 12)) { fpsStat.skipped++; requestAnimationFrame(frame); return; }   // 'last' is not moved: the next frame lives through both
   drawnAt = now; fpsStat.drawn++;
   { const g = now - last; if (g > 100 && g < 1000 && !document.hidden) fpsStat.jank = (fpsStat.jank || 0) + 1; }   // perf_stats.py: a stutter the eye sees
   const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now;   // the first frame after a reload can be stamped before 'last': a negative dt made 0/0 = NaN positions (frozen reception, report 2026-11-21)
@@ -8750,7 +8755,7 @@ function frame(now) {
   secT += dt; if (secT >= 1) { stepRates(secT); S.ema = S.ema * 0.97 + (earnedThisSec / secT) * 0.03; S.steadyEma = steadyRate() * 0.99 + Math.min(earnedThisSec / secT, 3 * steadyRate() + 1) * 0.01; S.paceEma = (S.paceEma ?? S.ema) * 0.997 + S.ema / boostK() * 0.003; earnedThisSec = 0; S.outEma = (S.outEma || 0) * 0.97 + (outThisSec / secT) * 0.03; outThisSec = 0; secT = 0; updateHud(); cloudHint(); topPush(); allyTick(); }
   panelT += dt; if (panel && !panel.still && (dirtyPanel || panelT > 1)) { panelT = 0; dirtyPanel = false; refreshPanel(); }
   saveT += dt; if (saveT > 5) { saveT = 0; save(); cloudPush(); }
-  if (!MG.isOpen() && !vlOpen) { const t0 = performance.now(); render(); renderMs = renderMs * 0.95 + (performance.now() - t0) * 0.05; }
+  if (!MG.isOpen() && !vlOpen) { const t0 = performance.now(); render(); renderMs = renderMs * 0.95 + (performance.now() - t0) * 0.05; dprStep(now); }
   warmRooms();
   requestAnimationFrame(frame);
 }
@@ -9143,5 +9148,5 @@ if (EDIT) {   // room editor: js/editor.js gets the game's room tools
     get zoom() { return zoom; }, get scale() { return scale; }, get dpr() { return dpr; }, scroller, canvas,
     get layout() { return RLAY; }, setLayout, layBase, layKey, mute: (m) => { localStorage.setItem(SFX_KEY, m ? '0' : '1'); localStorage.setItem('magicschool.music', m ? '0' : '1'); if (m) music.pause(); else musicStart(); },   /* editor sound switch */ pond: () => null, entries: () => LAY_ENT.slice(), walls: (th) => (LAY_WALLS[th] || []).slice(), layPos, layIm, texPart, thumb: (n, th) => { if (n === 'conc') return th === 'DORM2' ? LYALYA.src : (sprites.staff_concierge || {}).src || ''; if (n === 'dm_nest') n = 'dm_nest_canopy'; const im = n && (ITEM_IMS[n] || parts[th + '/' + n] || parts[th + '/iso_' + n] || LAY_IMS[n]); return im ? im.src : ''; },
     zoomAt: (z, x, y) => { setZoom(z, 0, 0, 0, 0); focusTile(x, y, false); } };
-  import('./editor.js?v=641').then((m) => m.initEditor(window.__EDIT_API)).catch((e) => { console.error(e); alert('Редактор не загрузился: ' + e.message); });
+  import('./editor.js?v=642').then((m) => m.initEditor(window.__EDIT_API)).catch((e) => { console.error(e); alert('Редактор не загрузился: ' + e.message); });
 }
