@@ -257,7 +257,7 @@ export function initHeroes(api) {
   function makeItem(rar, o) {
     const pw = poolW(o.w ?? api.world()), s = o.s ?? rint(0, 3), set = o.set !== undefined ? o.set : (Math.random() < B.setP ? rnd(setIdsOf(pw)) : '');
     const t = set ? SETS[set].t : (o.t || (Math.random() < 0.5 ? 's' : 'b'));
-    const main = Math.round(B.item[rar] * (0.85 + 0.3 * Math.random())), sub = Math.max(1, Math.round(main * 0.4));
+    const main = o.lo ? rint(o.lo, Math.max(o.lo, Math.round(B.item[rar] * 1.15) + Math.max(1, Math.round(B.item[rar] * 0.15)))) : Math.round(B.item[rar] * (0.85 + 0.3 * Math.random())), sub = Math.max(1, Math.round(main * 0.4));
     const st = [0, 0, 0, 0];
     if (t === 's') { st[3] = main; st[1] = sub; } else { const m = SLOT[s].m; st[m] = main; st[rnd([0, 1, 2].filter((k) => k !== m))] = sub; }
     const w = set ? SETS[set].w || 1 : pw, n = set ? SETS[set].p[s] : rnd(w === 2 ? SLOT_W2[s][t] : SLOT[s][t]);
@@ -311,16 +311,45 @@ export function initHeroes(api) {
     api.glog('imp', `✨ Звёздный зов ×${n}: ${out.map((id) => RAR[itemById(id).r].s).join(' ')}`);
     return out;
   }
-  function workshop(ids) {   // 3 unwanted items -> 1 random item
+  // tester fix O-Din #49eo5hgg (build 638): 3 -> 1 is never a loss. Rarity = the best input's; +1 rarity with wsUp x (share of
+  // inputs at that rarity); slot / tilt / set kept when 2+ inputs share it (3 of one set = that set); main stat rolled from
+  // (best input's main + 1) up to one step above the rarity's top drop roll (wsCap), so the result is at least as strong as the best of the three
+  const wsCap = (r) => Math.round(B.item[r] * 1.15) + Math.max(1, Math.round(B.item[r] * 0.15));   // workshop items may roll up to one step above the drop top
+  function wsPlan(L) {
+    if (!L.length) return null;
+    const top = Math.max(...L.map((it) => it.r)), nTop = L.filter((it) => it.r === top).length;
+    const maj = (f) => { const c = {}; L.forEach((it) => { const k = f(it); c[k] = (c[k] || 0) + 1; }); const e = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return e && e[1] >= 2 ? e[0] : null; };
+    const s = maj((it) => it.s), t = maj((it) => it.t), set = maj((it) => it.set || '');
+    const setN = set ? L.filter((it) => it.set === set).length : 0;
+    const best = Math.max(...L.filter((it) => it.r === top).map((it) => Math.max(...it.st))), lo = Math.min(best + 1, Math.max(best, wsCap(top)));
+    return { lo, minPow: lo + Math.max(1, Math.round(lo * 0.4)), top, up: top < 3 ? B.wsUp * nTop / L.length : 0, s: s === null ? null : +s, t, set: setN >= 3 ? set : setN === 2 ? set : '', setP: setN >= 3 ? 1 : setN === 2 ? 0.5 : 0, best };
+  }
+  function workshop(ids) {   // 3 unwanted items -> 1 item, never weaker than the best of them
     const L = ids.map(itemById).filter((it) => it && !wornBy(it.id) && !wornElse(it.id));
     if (L.length !== B.ws) return null;
-    const avg = L.reduce((a, it) => a + it.r, 0) / L.length;
-    let r = Math.floor(avg); if (Math.random() < B.wsUp + (avg - r)) r++; r = Math.min(3, r);
-    const sets = {}; L.forEach((it) => { if (it.set) sets[it.set] = (sets[it.set] || 0) + 1; });
-    const ss = Object.entries(sets).find(([, c]) => c >= 2);
+    const P = wsPlan(L), r = Math.min(3, P.top + (Math.random() < P.up ? 1 : 0));
+    const o = { lo: r > P.top ? 0 : P.lo };
+    if (P.s !== null) o.s = P.s;
+    if (P.set && Math.random() < P.setP) o.set = P.set; else { o.set = ''; if (P.t) o.t = P.t; }
     const items = chest().items; L.forEach((it) => items.splice(items.indexOf(it), 1));
-    const it = makeItem(r, ss && Math.random() < 0.5 ? { set: ss[0] } : {}); it.src = 'ws'; putChest();
+    const it = makeItem(r, o); it.src = 'ws'; putChest();
     api.stats('hero', { k: 'ws', r }); lastWs = it.id; return it;
+  }
+  const ipow = (it) => it.st.reduce((a, b) => a + b, 0);
+  const freeItem = (it) => !wornBy(it.id) && !wornElse(it.id);
+  function bestFree(r, k) {   // strongest free item for slot k (no hero wears it), or null
+    let b = null; for (const it of chest().items) if (it.s === k && freeItem(it) && (!b || ipow(it) > ipow(b) || (ipow(it) === ipow(b) && it.r > b.r))) b = it;
+    return b;
+  }
+  function dressBest(r) {   // «Надеть лучшее»: every slot whose free best is stronger; an item of an active set stays on
+    const sets = setsOf(r); let n = 0;
+    for (let k = 0; k < 4; k++) {
+      const cur = r.h.g[k] ? itemById(r.h.g[k]) : null, b = bestFree(r, k);
+      if (!b || (cur && (ipow(b) <= ipow(cur) || (cur.set && sets[cur.set])))) continue;
+      r.h.g[k] = b.id; n++;
+    }
+    if (n) { dirty(); syncValley(); }
+    return n;
   }
   // ---------------- posts ----------------
   function postOf(id) {
@@ -458,7 +487,7 @@ export function initHeroes(api) {
   }
   // ---------------- UI ----------------
   injectCss();
-  let tab = 'tower', sel = 0, gearSlot = -1, postPick = false, sqPick = null, lastPull = null, lastWs = 0;
+  let pickAll = false, tab = 'tower', sel = 0, gearSlot = -1, postPick = false, sqPick = null, lastPull = null, lastWs = 0;
   const wsSel = new Set(), flipped = new Set();
   const W2 = () => api.world() === 2;   // world 2 «Чертог Хранителей» mirrors the same code with its own words
   const TN = () => (W2() ? { tw: 'Чертог', twG: 'Чертога', emo: '🗝️', val: '«Подземные чертоги»', mI: 'Хранителем', terr: { forest: '🍄 роща', lake: '💧 озёра', mount: '⛰️ скалы', meadow: '🪨 залы' }, tn: ['в грибной роще', 'у подземных озёр', 'в скалах', 'в каменных залах'] }
@@ -528,8 +557,9 @@ export function initHeroes(api) {
     s += `<h3>✨ Звёздный зов</h3><p class="muted">Призыв вещи для героев за 🔮 лунные камни. Выпадают вещи этого мира (${POOL[cw].e} ${POOL[cw].n}) и его наборы: ${mySets.map((k) => SETS[k].e).join(' ')}; вещи другого мира выпадают только там. Шансы: ${oddsTxt(B.oddsItem)}. Гарантия: вещь ⭐⭐⭐ или лучше не реже, чем раз в ${B.pity} призывов (осталось ${Math.max(1, B.pity - h.pity)}). У тебя 🔮 ${api.stones()}.</p>
       <div class="hx-btns"><button class="btn" data-hx="call:1">Призвать ×1 <span class="cost">🔮${B.callCost}</span></button><button class="btn" data-hx="call:10">×10 <span class="cost">🔮${B.call10Cost}</span></button></div>`;
     if (lastPull && lastPull.length) s += `<div class="hx-pull">${lastPull.map((id, k) => { const it = itemById(id); return it ? `<div class="hx-card hx-flip hx-i${it.r}" style="animation-delay:${k * 0.12}s"><em>${SLOT[it.s].e}</em><b>${esc(it.n)}</b><span>${RAR[it.r].s}</span></div>` : ''; }).join('')}</div>`;
-    s += `<h3>⚒️ Мастерская: 3 → 1</h3><p class="muted">Отметь 3 ненужные вещи (не надетые) — из них выйдет одна новая. Её редкость — около средней, иногда на ступень выше; две вещи одного набора могут дать вещь этого набора.</p>`;
+    s += `<h3>⚒️ Мастерская: 3 → 1</h3><p class="muted">Отметь 3 ненужные вещи — выйдет одна, сильнее лучшей из них.</p>`;
     s += `<button class="btn wide${wsSel.size === B.ws ? '' : ' ghost'}" data-hx="wsgo">⚒️ Переплавить (${wsSel.size}/${B.ws})</button>`;
+    if (wsSel.size === B.ws) { const P = wsPlan([...wsSel].map(itemById).filter(Boolean)); if (P) s += `<p class="muted">Выйдет: ${P.s !== null ? SLOT[P.s].e + ' ' : ''}${RAR[P.top].s}${P.up ? ` (${Math.round(P.up * 100)} % — ${RAR[P.top + 1].s})` : ''}${P.setP ? ` · ${SETS[P.set].e} ${esc(SETS[P.set].n)}${P.setP < 1 ? ` ${Math.round(P.setP * 100)} %` : ''}` : ''} · мощь от ${P.minPow}</p>`; }
     if (lastWs && itemById(lastWs)) s += `<p>Вышло: ${itemLine(itemById(lastWs))}</p>`;
     s += `<h3>🎒 Сундук героев (${items.length})</h3><p class="muted">Один сундук на все твои школы. Любую вещь можно снять с одного героя и надеть на другого, ничего не теряется; вещь героя другой школы снимают в его школе. 3 вещи одного набора на одном герое дают бонус набора, 4 — в полтора раза больше.</p>`;
     s += items.map((it) => { const w = wornBy(it.id), o = w ? null : wornElse(it.id); return `<div class="card up hx-itrow${wsSel.has(it.id) ? ' hx-sel' : ''}" ${w || o ? '' : `data-hx="ws:${it.id}"`}><span class="remoji">${SLOT[it.s].e}</span><div class="grow">${itemLine(it)}<div class="muted">${w ? `надета: ${esc(w.name)}` : o ? `надета: ${esc(o.r.name)} · ${esc(o.name)}` : wsSel.has(it.id) ? '✔ в мастерскую' : 'лежит в сундуке'}</div></div></div>`; }).join('') || '<p class="muted">Пусто.</p>';
@@ -559,11 +589,11 @@ export function initHeroes(api) {
     x += h.sk.map((id) => { const k = SK[id]; return `<div class="card up"><span class="remoji">${k.e}</span><div class="grow"><b>${esc(k.n)}</b> <span class="muted">${k.k === 's' ? 'школа' : B.valleyLive ? 'долина' : 'долина · заработает с Долиной'}</span><div class="muted">${k.d(k.v * (1 + 0.25 * h.r))}</div></div></div>`; }).join('') || (h.off ? '' : `<p class="muted">Каждые ${B.skillEvery} уровней герой выбирает одно умение из двух.</p>`);
     if (h.skQ && !B.valleyLive) x += `<p class="muted">🔒 Отложено выборов умения: ${h.skQ} — умения отряда откроются вместе с Долиной.</p>`;   // audit F4
     // gear
-    x += `<h3>Снаряжение</h3><div class="hx-gear">${SLOT.map((sl, k) => { const it = h.g[k] ? itemById(h.g[k]) : null; return `<div class="hx-slot${gearSlot === k ? ' on' : ''}${it ? ' hx-i' + it.r : ''}" data-hx="gslot:${k}"><em>${sl.e}</em><span>${it ? esc(it.n) : sl.n}</span><i>${it ? RAR[it.r].s : 'пусто'}</i></div>`; }).join('')}</div>`;
+    x += `<h3>Снаряжение</h3>${[0, 1, 2, 3].some((k) => { const c = h.g[k] ? itemById(h.g[k]) : null, b = bestFree(r, k); return b && (!c || (ipow(b) > ipow(c) && !(c.set && sets[c.set]))); }) ? `<button class="btn wide" data-hx="dress:${r.id}">🎒 Надеть лучшее</button>` : ''}<div class="hx-gear">${SLOT.map((sl, k) => { const it = h.g[k] ? itemById(h.g[k]) : null; return `<div class="hx-slot${gearSlot === k ? ' on' : ''}${it ? ' hx-i' + it.r : ''}" data-hx="gslot:${k}"><em>${sl.e}</em><span>${it ? esc(it.n) : sl.n}</span><i>${it ? RAR[it.r].s : 'пусто'}</i></div>`; }).join('')}</div>`;
     if (Object.keys(sets).length) x += Object.entries(sets).map(([k, m]) => `<p class="muted">${SETS[k].e} Набор «${esc(SETS[k].n)}»${m > 1 ? ' (полный)' : ''}: ${SETS[k].d(m)}</p>`).join('');
     if (gearSlot >= 0) {
-      const cur = h.g[gearSlot], L = chest().items.filter((it) => it.s === gearSlot && it.id !== cur).sort((a, b) => b.r - a.r).slice(0, 10);
-      x += `<div class="hx-pick">${cur ? `<button class="btn small ghost" data-hx="unequip:${r.id}:${gearSlot}">Снять в сундук</button>` : ''}${L.map((it) => { const w = wornBy(it.id), o = w ? null : wornElse(it.id); return `<div class="card up hx-row${o ? ' locked' : ''}" data-hx="equip:${r.id}:${it.id}"><span class="remoji">${SLOT[it.s].e}</span><div class="grow">${itemLine(it)}<div class="muted">${w ? `сейчас у ${esc(w.name)} — перейдёт к ${esc(r.name)}` : o ? `у ${esc(o.r.name)} (${esc(o.name)}) — снять можно только там` : 'в сундуке'}</div></div></div>`; }).join('') || '<p class="muted">Других вещей для этого места пока нет.</p>'}</div>`;
+      const cur = h.g[gearSlot], ci = cur ? itemById(cur) : null, cp = ci ? ipow(ci) : 0, A = chest().items.filter((it) => it.s === gearSlot && it.id !== cur && freeItem(it)).sort((a, b) => ipow(b) - ipow(a) || b.r - a.r), L = pickAll ? A : A.slice(0, 12);   // tester fix O-Din #49eo5hgg: free chest items only, strongest first
+      x += `<div class="hx-pick">${cur ? `<button class="btn small ghost" data-hx="unequip:${r.id}:${gearSlot}">Снять в сундук</button>` : ''}${L.map((it) => { const d = ipow(it) - cp; return `<div class="card up hx-row" data-hx="equip:${r.id}:${it.id}"><span class="remoji">${SLOT[it.s].e}</span><div class="grow">${itemLine(it)}</div><b class="hx-d${d > 0 ? ' up' : d < 0 ? ' dn' : ''}">${d > 0 ? '+' : ''}${d}</b></div>`; }).join('') || '<p class="muted">В сундуке нет свободных вещей для этого места.</p>'}${A.length > L.length ? `<button class="btn small ghost" data-hx="pickall">Ещё ${A.length - L.length}</button>` : ''}</div>`;
     }
     // post
     x += `<h3>Пост</h3><div class="card up"><span class="remoji">${p ? (p.t === 'm' ? '🎓' : p.t === 'c' ? '🏛' : '⚔️') : '🛋️'}</span><div class="grow"><b>${postTxt(r)}</b><div class="muted">${p && p.t === 'm' ? `экзамен в классе +${pc(examB(p.i))}` : p && p.t === 'c' ? 'помогает всей школе' : p && p.t === 's' ? `мощь отряда ${squadNums(p.k).power}` : `просто живёт ${api.towerIn()} и приносит монеты`}</div></div><button class="btn small" data-hx="postpick">${postPick ? 'Скрыть' : 'Сменить'}</button></div>`;
@@ -640,7 +670,9 @@ export function initHeroes(api) {
     if (a === 'flip') { flipped.add(+p1); api.sfx && api.sfx('fixed'); api.refresh(); return; }
     if (a === 'skill' && r) choose(r, p2);
     else if (a === 'lvup' && r) lvUp(r);
-    else if (a === 'gslot') gearSlot = gearSlot === +p1 ? -1 : +p1;
+    else if (a === 'gslot') { gearSlot = gearSlot === +p1 ? -1 : +p1; pickAll = false; }
+    else if (a === 'pickall') pickAll = true;
+    else if (a === 'dress' && r) { const n = dressBest(r); api.toast(n ? `🎒 ${r.name}: надето вещей — ${n}` : '🎒 Лучше вещей в сундуке нет'); gearSlot = -1; }
     else if (a === 'equip' && r) { equip(r, +p2); gearSlot = -1; }
     else if (a === 'unequip' && r) { unequip(r, +p2); gearSlot = -1; }
     else if (a === 'postpick') postPick = !postPick;
@@ -684,7 +716,7 @@ function injectCss() {
 .hx-it{font-weight:600}.hx-i0{--hc:#8a8f99}.hx-i1{--hc:#3f8fe0}.hx-i2{--hc:#a052e0}.hx-i3{--hc:#e09a12}.hx-it.hx-i1,.hx-it.hx-i2,.hx-it.hx-i3{color:var(--hc)}
 .hx-gear{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:4px 0 6px}.hx-slot{border:2px solid var(--hc,#d8d0ea);border-radius:10px;padding:5px 2px;text-align:center;background:#fbf9ff;cursor:pointer;min-height:66px}
 .hx-slot.on{box-shadow:0 0 0 3px #f0c24a}.hx-slot em{display:block;font-style:normal;font-size:22px}.hx-slot span{display:block;font-size:11px;line-height:1.15}.hx-slot i{display:block;font-size:10px;font-style:normal;color:#887}
-.hx-pick{border-left:3px solid #c9b8f2;padding-left:6px;margin:4px 0 8px}.hx-row{cursor:pointer}.hx-itrow{cursor:pointer}.hx-sel{outline:3px solid #f0c24a}
+.hx-pick{border-left:3px solid #c9b8f2;padding-left:6px;margin:4px 0 8px}.hx-d{min-width:2.4em;text-align:right;color:#8a8f99}.hx-d.up{color:#2e9e4f}.hx-d.dn{color:#c0504d}.hx-row{cursor:pointer}.hx-itrow{cursor:pointer}.hx-sel{outline:3px solid #f0c24a}
 .hx-sq{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.hx-other{border-top:1px dashed #c9b8f2;padding-top:6px}.hx-sqc{border:2px solid #d8d0ea;border-radius:10px;text-align:center;padding:4px 2px;font-size:11px;cursor:pointer;background:#fbf9ff}
 .hx-sqc .fpic{margin:0 auto}.hx-sqc b,.hx-sqc span{display:block;line-height:1.2}.hx-empty{color:#9a8fc0;font-size:22px;padding-top:14px}.hx-empty span{font-size:11px}
 .hx-btns{display:flex;gap:6px}.hx-btns .btn{flex:1}
