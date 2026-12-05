@@ -198,7 +198,7 @@ function closeDay(T) {
   A.stats('today', { c: 1, s: P.s, st: T.st, fz: P.fz, lo: P.lost });   // gear_sources: the closed day no longer pays battle points
   { const g = A.gear && A.gear('td_' + T.d); if (g) T.gear = g; }   // gear for the heroes: a chance once a day for the account (token td_<day>)
   writeLine(T);
-  A.glog('imp', `☀️ День удался! ${T.st ? `🔮 +${T.st}` : ''}`.trim());
+  A.glog('toast', `☀️ День удался! ${T.st ? `🔮 +${T.st}` : ''}`.trim());
   if (!A.ffwd()) A.iq('cel', 'td_done', celPanel);
 }
 function writeLine(T) {   // the line in the book «Твоя школа»

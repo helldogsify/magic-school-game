@@ -1,24 +1,24 @@
 // Magic school idle tycoon — v0.3: isometric campus with walking creatures.
 import './clock.js?v=470';   // build audit 2026-11-24: trusted clock (server time), must stay the first import
-import './edit_guard.js?v=645';   // room editor (?edit only): in-memory storage, no cloud
+import './edit_guard.js?v=646';   // room editor (?edit only): in-memory storage, no cloud
 import {
   OFFLINE_CAP_SEC, MAX_DESKS, MAX_ITEM_LEVEL, MAX_TEACHER_LEVEL, MAX_TIME_LEVEL,
   CLASSES, SPECIES, NAMES, MISSIONS, WORLDS, WORLD, META,
-} from './data.js?v=645';
-import { EMOJI_RE, emojiImage, preloadEmoji, watchEmoji, emojiHtml } from './emoji.js?v=645';
-import { initMinigame } from './minigame.js?v=645';
-import { initChests } from './chests.js?v=645';
-import { initValley } from './valley.js?v=645';
-import { initValley2 } from './valley2.js?v=645';   // «Долина» v2 board game behind the flag magicschool.valley2 (tools/_patch/valley2_client.py)
-import { log as glog, tail as gtail, entries as gentries, lineOf as gline, dump as gdump } from './gamelog.js?v=645';
-import { initLore } from './lore.js?v=645';
-import { initAvatar } from './avatar.js?v=645';
-import { initStats } from './stats.js?v=645';
-import { initStudents } from './students.js?v=645';   // student path 1-3 (tools/_patch/students_s8a.py), same ?v as every module
-import { initHeroes, HERO_BAL } from './heroes.js?v=645';   // heroes 8b (tools/_patch/heroes_s8b.py), same ?v as every module
-import { initAnnex } from './annex.js?v=645';   // rework 5c: class annexes (tools/_patch/annex_s5c.py), same ?v as every module   // anonymous play statistics -> lazy /game/stats (report: tools/stats_report.mjs)
-import { ANNEX_BAL } from './annex.js?v=645';   // s7: the starfall theme doubles the observatory's stars (the same module instance)
-import { initToday } from './today.js?v=645';   // rework step 7: the daily bar «☀️ Сегодня» (tools/_patch/today_s7.py), same ?v as every module
+} from './data.js?v=646';
+import { EMOJI_RE, emojiImage, preloadEmoji, watchEmoji, emojiHtml } from './emoji.js?v=646';
+import { initMinigame } from './minigame.js?v=646';
+import { initChests } from './chests.js?v=646';
+import { initValley } from './valley.js?v=646';
+import { initValley2 } from './valley2.js?v=646';   // «Долина» v2 board game behind the flag magicschool.valley2 (tools/_patch/valley2_client.py)
+import { log as glog, tail as gtail, entries as gentries, lineOf as gline, dump as gdump } from './gamelog.js?v=646';
+import { initLore } from './lore.js?v=646';
+import { initAvatar } from './avatar.js?v=646';
+import { initStats } from './stats.js?v=646';
+import { initStudents } from './students.js?v=646';   // student path 1-3 (tools/_patch/students_s8a.py), same ?v as every module
+import { initHeroes, HERO_BAL } from './heroes.js?v=646';   // heroes 8b (tools/_patch/heroes_s8b.py), same ?v as every module
+import { initAnnex } from './annex.js?v=646';   // rework 5c: class annexes (tools/_patch/annex_s5c.py), same ?v as every module   // anonymous play statistics -> lazy /game/stats (report: tools/stats_report.mjs)
+import { ANNEX_BAL } from './annex.js?v=646';   // s7: the starfall theme doubles the observatory's stars (the same module instance)
+import { initToday } from './today.js?v=646';   // rework step 7: the daily bar «☀️ Сегодня» (tools/_patch/today_s7.py), same ?v as every module
 // mini-game «Зельеварка» (match-3, js/minigame.js): a pill on the main screen, its own overlay; the school keeps living under it
 const MG = initMinigame({ state: () => S, earn: (n) => bonus(n), rate: () => rateNow(), save: () => save(), stones: () => stones(), spendStones: (n) => stonesAdd(-n, '', 'mg_cont'), toast: (t) => toast(t), fmt: (n) => fmt(n), emojiHtml, emojiImage,
   audioOut: () => { if (!sfxOn() || document.hidden) return null; const c = audio(); return c && c.state === 'running' ? { c, out: AOUT } : null; },
@@ -125,7 +125,7 @@ const SAVE_KEY = WORLD === 1 ? 'magicschool.save.v2' : 'magicschool.save.v2.w' +
 const saveKeyOf = (w) => (w === 1 ? 'magicschool.save.v2' : 'magicschool.save.v2.w' + w);
 const VERSION = '0.9';
 let STATS = { ev() {}, buy() {} }, spendAct = '';   // js/stats.js after the boot curtain; spendAct: what the next spend() pays for
-const BUILD = 645;   // keep equal to the ?v= number in index.html
+const BUILD = 646;   // keep equal to the ?v= number in index.html
 const $ = (s, r = document) => r.querySelector(s);
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -415,7 +415,7 @@ const IQ_PR = { top: -1, urgent: 0, cel: 1, news: 2, hint: 3 }, IQ_IDLE_MS = 200
 const IQ = []; let iqLastBig = -1e9, icardKey = '';
 var NSEEN = { nt: 0, na: 0, nw: 0 };   // build 641: notices seen (statSnap)
 function iqWin(pr, key, show, opt = {}) {   // show: a panel function, or with opt.card a function that opens the big card itself
-  if (opt.imp) glog('imp', opt.imp, WORLD);   // important: counted on the 🔔 badge
+  if (opt.imp) glog('imp', opt.imp, WORLD); else if (opt.note) glog('toast', opt.note, WORLD);   // build 646: note = in the 🔔 list without the red count   // important: counted on the 🔔 badge
   if (key && IQ.some((q) => q.key === key)) return;
   NSEEN.nw++; IQ.push({ pr: IQ_PR[pr] ?? 2, key, show, card: !!opt.card, pre: opt.pre, cond: opt.cond, gap: pr !== 'urgent' && pr !== 'top', at: performance.now() });
 }
@@ -2481,7 +2481,7 @@ function olStart() {
   if (src === 'insp') { const m = n >= OL_N ? 's' : n >= 3 ? 'b' : null; inspEnd(m, { n, i }); const r = inspResult; outro = `${m ? `${MEDAL[m].e} ${INSP_NAME}: ${MEDAL[m].n}!` : `${INSP_NAME}: без медали`} «${INSP_LINES[m || 'f']}»<br>${inspRew(r)}`; }
   else {
     boss().ol = null; review({ name: parentName(o.name) }, Math.max(1, n), false, n >= OL_N ? 'Открытый урок — чудо! Спасибо учителям 💖' : n >= 3 ? 'Открытый урок понравился' : 'Открытый урок нас не убедил');
-    if (n >= OL_N) { cheerAll(10, '💖'); glog('imp', `💌 Письмо-благодарность от родителей ученика ${o.name}`, WORLD); }
+    if (n >= OL_N) { cheerAll(10, '💖'); glog('toast', `💌 Письмо-благодарность от родителей ученика ${o.name}`, WORLD); }
     if (n <= 2) addComplaint('pass', i, 'неудачный открытый урок');
     outro = n >= OL_N ? `💌 Родители в восторге: отзыв ${starRow(5)} и письмо-благодарность! Ученики повеселели.` : n >= 3 ? `Родители довольны: отзыв ${starRow(n)}.` : `Родители недовольны: отзыв ${starRow(Math.max(1, n))} и жалоба инспектору.`;
     mailResult = `🎓 Открытый урок: сдали ${n} из ${OL_N}. ${outro.replace(/<[^>]+>/g, '')}`; save(); dirtyPanel = true;
@@ -2726,7 +2726,7 @@ function towerFarewell(r, nw) {
   { const m = readMetaLocal(); m.fw = (m.fw || 0) + 1; try { localStorage.setItem('magicschool.meta', JSON.stringify(m)); } catch (e) { /* full storage */ } }   // fame is the account's («во всех мирах»)
   const line = `${r.rk === 5 ? TW.master : TW.elder} ${r.name} открыл(а) школу за морем`;   // PLACEHOLDER text for Maria
   F.L.push({ t: Date.now(), x: line + (nw ? `. Место заняла смена: ${nw.name}.` : '.') }); if (F.L.length > 200) F.L.splice(0, F.L.length - 200);
-  fameUpd(); glog('imp', `🌍 ${line}`, WORLD);
+  fameUpd(); glog('toast', `🌍 ${line}`, WORLD);
   toastBig(`🌍 ${line}! Слава школы +1 %${nw ? ` · ${nw.name} занял(а) место${xp ? ` и получил(а) ${fmt(xp)} опыта` : ''}` : ''}`);
   dirtyPanel = true; save(); return true;
 }
@@ -3514,14 +3514,14 @@ let tkBadgeC = null, tkBadgeAt = 0;
 function tkBadge() {   // claimable quests + new chronicle lines (no alarms); cached 2 s (the map asks every frame)
   if (WORLD !== 1 || !S) return 0;
   if (tkBadgeC !== null && performance.now() - tkBadgeAt < 2000) return tkBadgeC;
-  let n = 0; try { n = qReadyAll() + tkNew(); } catch (e) { /* needs the school */ }
+  let n = 0; try { n = qReadyAll(); } catch (e) { /* needs the school */ }   // build 646: new chronicle lines no longer light the red badge
   tkBadgeAt = performance.now(); return (tkBadgeC = n);
 }
 const TK_BELL_REST = 10 * 60000;
 const tkBell = {};
 function tkBellStep(fake) {   // B7.3-B7.5: a hot alarm = one 🔔 line per kind per 10 min (its fixes are in the quest «Главное сейчас»)
   let rep; try { advCache = null; rep = fake || advReport(); } catch (e) { return; }
-  for (const r of rep) if (r.hot && r.k && !(tkBell[r.k] > Date.now())) { tkBell[r.k] = Date.now() + TK_BELL_REST; glog('imp', `${r.emo} ${r.text}`, WORLD); }
+  for (const r of rep) if (r.hot && r.k && !(tkBell[r.k] > Date.now())) { tkBell[r.k] = Date.now() + TK_BELL_REST; glog('toast', `${r.emo} ${r.text}`, WORLD); }
 }
 function tkStyle() {
   if (document.getElementById('tk-style')) return;
@@ -9148,5 +9148,5 @@ if (EDIT) {   // room editor: js/editor.js gets the game's room tools
     get zoom() { return zoom; }, get scale() { return scale; }, get dpr() { return dpr; }, scroller, canvas,
     get layout() { return RLAY; }, setLayout, layBase, layKey, mute: (m) => { localStorage.setItem(SFX_KEY, m ? '0' : '1'); localStorage.setItem('magicschool.music', m ? '0' : '1'); if (m) music.pause(); else musicStart(); },   /* editor sound switch */ pond: () => null, entries: () => LAY_ENT.slice(), walls: (th) => (LAY_WALLS[th] || []).slice(), layPos, layIm, texPart, thumb: (n, th) => { if (n === 'conc') return th === 'DORM2' ? LYALYA.src : (sprites.staff_concierge || {}).src || ''; if (n === 'dm_nest') n = 'dm_nest_canopy'; const im = n && (ITEM_IMS[n] || parts[th + '/' + n] || parts[th + '/iso_' + n] || LAY_IMS[n]); return im ? im.src : ''; },
     zoomAt: (z, x, y) => { setZoom(z, 0, 0, 0, 0); focusTile(x, y, false); } };
-  import('./editor.js?v=645').then((m) => m.initEditor(window.__EDIT_API)).catch((e) => { console.error(e); alert('Редактор не загрузился: ' + e.message); });
+  import('./editor.js?v=646').then((m) => m.initEditor(window.__EDIT_API)).catch((e) => { console.error(e); alert('Редактор не загрузился: ' + e.message); });
 }

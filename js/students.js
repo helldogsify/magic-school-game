@@ -538,7 +538,7 @@ export function initStudents(api) {
       return `<div class="sh-head"><img src="${pic}" alt="" style="height:58px;width:auto;margin-right:6px"><div><h2>💗 ${esc(n)}: выпуск!</h2><div class="muted">${esc(spName(a.sp))} · ${esc(rn)}</div></div><button class="x" data-close>✕</button></div>
         <p>${esc(n)} выходит в сад выпускников со званием «${esc(rn)}». ${esc(where)}</p><p class="muted">На прощание — объятия и тихое «Спасибо, ${esc(te)}!»</p>${G.s ? `<div class="card up"><span class="remoji">🏅</span><div class="grow"><b>${'★'.repeat(Math.round(G.s))}${'☆'.repeat(5 - Math.round(G.s))}</b><div class="muted">«${esc(G.tx)}»</div></div></div>` : ''}
         <p class="muted">Запись — в книге выпускников (сад) и в летописи «Истории школы».</p><button class="btn wide" data-close>💗</button>`;
-    }, { imp: `💗 Выпуск любимчика: ${n} (${rn})` });
+    }, { note: `💗 Выпуск любимчика: ${n} (${rn})` });
   }
   // tower residents who leave (farewell «за морем» or the old release): their biography stays in «Аллея славы»
   let twPrev = null, twT = 0, fwN0 = -1;
@@ -639,7 +639,7 @@ export function initStudents(api) {
   function showStory(s) {
     s.at = clock; cur = s; storyAt = clock + S8C.STORY_GAP; cdT[s.k] = clock; delete cands[s.k];
     const T = STORIES[s.k], o = names(s);
-    api.iq('news', 'story', storyPanel, { cond: () => !!cur && cur === s && alive(s.a) && (!s.b || alive(s.b)), imp: `${T.e} ${fill(T.t, o)}` });
+    api.iq('news', 'story', storyPanel, { cond: () => !!cur && cur === s && alive(s.a) && (!s.b || alive(s.b)), note: `${T.e} ${fill(T.t, o)}` });
     api.stats('story', { k: Object.keys(STORIES).indexOf(s.k), c: -1 });
   }
   const names = (s) => ({ n: full(s.a), m: s.b ? full(s.b) : '', c: s.i >= 0 ? cName(s.i) : '' });

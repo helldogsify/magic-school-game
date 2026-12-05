@@ -269,7 +269,7 @@ export function close() { clearInterval(pollT); if (root) root.remove(); root = 
 export function initValley(api) {
   A = api;
   window.addEventListener('resize', () => { if (root && cv) { layout(); draw(); } });
-  const reg = () => { if (!window.schoolMenu) { setTimeout(reg, 50); return; } window.schoolMenu.add({ attr: 'data-valley', icon: W() === 2 ? '⛏️' : '🚩', label: W() === 2 ? 'Чертоги' : 'Долина', sub: () => { const f = freeTroops(); return f > 0 ? `⚔️ отрядов: ${f}` : ''; }, badge: () => (freeTroops() > 0 ? 1 : 0) }); };
+  const reg = () => { if (!window.schoolMenu) { setTimeout(reg, 50); return; } window.schoolMenu.add({ attr: 'data-valley', icon: W() === 2 ? '⛏️' : '🚩', label: W() === 2 ? 'Чертоги' : 'Долина', sub: () => { const f = freeTroops(); return f > 0 ? `⚔️ отрядов: ${f}` : ''; }, badge: () => 0 });   /* build 646: free troops are not a red badge (the tile text still says it) */ };
   setTimeout(reg, 0);
   // registry G6.20 (tester_fb1): the ✨ tile shows the free troops, so nobody opens the valley in vain; a light look at the state on start
   // and then at most every 10 minutes while the game is on screen (never while the valley itself is open: it polls on its own)

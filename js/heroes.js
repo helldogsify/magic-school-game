@@ -292,7 +292,7 @@ export function initHeroes(api) {
     const r = Math.min(3, Math.max(o.min || 0, rar ?? pick(B.oddsItem)));
     const it = makeItem(r, { w: o.w }); it.src = String(src).slice(0, 8); putChest(); dirty();
     if (!o.quiet && !api.ffwd()) api.toastBig(`🎒 Находка для героев: ${label(it)}`);
-    api.glog('imp', `🎒 Находка для героев: ${label(it)}`);
+    api.glog('toast', `🎒 Находка для героев: ${label(it)}`);
     api.stats('hero', { k: 'drop', r: it.r, s: it.src, w: itemW(it) });
     return it;
   }
@@ -310,7 +310,7 @@ export function initHeroes(api) {
     }
     putChest();
     lastPull = out; api.stats('hero', { k: 'call', n, r: Math.max(...out.map((id) => itemById(id).r)) });
-    api.glog('imp', `✨ Звёздный зов ×${n}: ${out.map((id) => RAR[itemById(id).r].s).join(' ')}`);
+    api.glog('toast', `✨ Звёздный зов ×${n}: ${out.map((id) => RAR[itemById(id).r].s).join(' ')}`);
     return out;
   }
   // tester fix O-Din #49eo5hgg (build 638): 3 -> 1 is never a loss. Rarity = the best input's; +1 rarity with wsUp x (share of
@@ -646,7 +646,7 @@ export function initHeroes(api) {
   let sumIds = [], sumOld = 0;
   function summaryFn() {   // the list is taken once (the panel re-renders while open)
     const h = H();
-    if (h.quiet && h.quiet.length) { sumIds = h.quiet; sumOld = h.oldN || 0; h.quiet = []; h.oldN = 0; api.glog('imp', `🦸 Новые герои ${TN().twG}: ${sumIds.length}`); if (api.tkNote) api.tkNote('🦸', `Пока тебя не было, в башне появились новые герои: ${sumIds.length}. Всех записал.`); }   // tikhon_chronicler, PLACEHOLDER
+    if (h.quiet && h.quiet.length) { sumIds = h.quiet; sumOld = h.oldN || 0; h.quiet = []; h.oldN = 0; api.glog('toast', `🦸 Новые герои ${TN().twG}: ${sumIds.length}`); if (api.tkNote) api.tkNote('🦸', `Пока тебя не было, в башне появились новые герои: ${sumIds.length}. Всех записал.`); }   // tikhon_chronicler, PLACEHOLDER
     const L = sumIds.map((id) => byId(id) || tower().wait.find((x) => x.id === id)).filter((r) => r && r.h), old = sumOld;
     let x = `<div class="sh-head"><span class="remoji big">🦸</span><div><h2>${old ? `Жильцы ${TN().twG} стали героями` : `Новые герои ${TN().twG}`}</h2><div class="muted">${old ? 'Теперь здесь живут герои: у каждого своя редкость и характеристики' : 'Пока тебя не было'}</div></div><button class="x" data-close>✕</button></div>`;
     x += L.map((r) => `<div class="card up">${api.pic(r)}<div class="grow"><b>${esc(r.name)}</b> ${stars(r.h.r)}<div class="muted">${statLine(stats(r))}</div></div></div>`).join('');
