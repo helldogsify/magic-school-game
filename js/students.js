@@ -523,8 +523,8 @@ export function initStudents(api) {
       const now = performance.now() / 1000; rbT[a.sp] = now;
       if (Object.keys(FAV_CLASS).every((sp) => now - (rbT[sp] ?? -1e9) <= S8C.RB_WIN) && Date.now() - (A.rbAt || 0) >= S8C.RB_CD && !api.ffwd()) {
         A.rb = (A.rb || 0) + 1; A.rbAt = Date.now(); api.stats('rainbow', { n: A.rb });
-        bookLine('🌈 Радуга дружбы: лисичка, ушастик, рогатик и крылоушка выпустились в один миг — над садом встала радуга.');   // PLACEHOLDER (Maria; secret page D7.10)
-        api.toastBig('🌈 Радуга дружбы! Четыре народа выпустились в один миг');
+        if (A.rb === 1) bookLine('🌈 Радуга дружбы: лисичка, ушастик, рогатик и крылоушка выпустились в один миг — над садом встала радуга.');   // build 645: the book keeps the first rainbow only   // PLACEHOLDER (Maria; secret page D7.10)
+        if (A.rb === 1) api.toastBig('🌈 Радуга дружбы! Четыре народа выпустились в один миг'); else api.glog('toast', `🌈 Радуга дружбы — уже ${A.rb}-я`);
       }
     }
     if (fav && !api.ffwd()) favGradMoment(a, rec);

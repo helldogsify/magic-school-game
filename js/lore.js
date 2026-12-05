@@ -383,7 +383,7 @@ function minePages0(f) {   // facts().chron = [{ n, t, title, e, built, g }] wri
 
 Записал летописец Тихон.` }] }));
 }
-const mineUnread = (f) => minePages(f).filter((p) => openN(p, f) > (LS().seen[p.id] || 0)).length;   // s7: a month page of days gets new lines
+const mineUnread = (f) => minePages(f).filter((p) => !/^(lf|td)/.test(p.id) && openN(p, f) > (LS().seen[p.id] || 0)).length;   // build 645: the automatic diary pages (Истории школы, Хорошие дни) never light the red badge   // s7: a month page of days gets new lines
 const openN = (p, f) => p.layers.filter((l) => !l.need || l.need(f)).length;
 const LS = () => { const s = S(); return (s.lore ||= { seen: {} }); };
 const unread = (f = facts()) => PAGES.reduce((n, p) => n + (openN(p, f) > (LS().seen[p.id] || 0) ? 1 : 0), 0) + mineUnread(f);
