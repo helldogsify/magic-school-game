@@ -555,7 +555,7 @@ export function initHeroes(api) {
     return s;
   }
   function chestTab() {
-    const h = chest(), items = h.items.slice().sort((a, b) => b.r - a.r || a.s - b.s);
+    const h = chest(), items = h.items.filter(freeItem).sort((a, b) => b.r - a.r || a.s - b.s);   // build 647: worn items are on their heroes, not in the chest
     let s = '';
     const cw = poolW(api.world()), mySets = setIdsOf(cw), otherSets = SET_IDS.filter((k) => !mySets.includes(k));
     s += `<h3>✨ Звёздный зов</h3><p class="muted">Призыв вещи для героев за 🔮 лунные камни. Выпадают вещи этого мира (${POOL[cw].e} ${POOL[cw].n}) и его наборы: ${mySets.map((k) => SETS[k].e).join(' ')}; вещи другого мира выпадают только там. Шансы: ${oddsTxt(B.oddsItem)}. Гарантия: вещь ⭐⭐⭐ или лучше не реже, чем раз в ${B.pity} призывов (осталось ${Math.max(1, B.pity - h.pity)}). У тебя 🔮 ${api.stones()}.</p>
@@ -565,7 +565,7 @@ export function initHeroes(api) {
     s += `<button class="btn wide${wsSel.size === B.ws ? '' : ' ghost'}" data-hx="wsgo">⚒️ Переплавить (${wsSel.size}/${B.ws})</button>`;
     if (wsSel.size === B.ws) { const P = wsPlan([...wsSel].map(itemById).filter(Boolean)); if (P) s += `<p class="muted">Выйдет: ${P.s !== null ? SLOT[P.s].e + ' ' : ''}${RAR[P.top].s}${P.up ? ` (${Math.round(P.up * 100)} % — ${RAR[P.top + 1].s})` : ''}${P.setP ? ` · ${SETS[P.set].e} ${esc(SETS[P.set].n)}${P.setP < 1 ? ` ${Math.round(P.setP * 100)} %` : ''}` : ''} · мощь от ${P.minPow}</p>`; }
     if (lastWs && itemById(lastWs)) s += `<p>Вышло: ${itemLine(itemById(lastWs))}</p>`;
-    s += `<h3>🎒 Сундук героев (${items.length})</h3><p class="muted">Один сундук на все твои школы. Любую вещь можно снять с одного героя и надеть на другого, ничего не теряется; вещь героя другой школы снимают в его школе. 3 вещи одного набора на одном герое дают бонус набора, 4 — в полтора раза больше.</p>`;
+    s += `<h3>🎒 Сундук героев (${items.length})</h3><p class="muted">Один сундук на все твои школы. 3 вещи одного набора на одном герое дают бонус набора, 4 — в полтора раза больше.</p>`;
     s += items.map((it) => { const w = wornBy(it.id), o = w ? null : wornElse(it.id); return `<div class="card up hx-itrow${wsSel.has(it.id) ? ' hx-sel' : ''}" ${w || o ? '' : `data-hx="ws:${it.id}"`}><span class="remoji">${SLOT[it.s].e}</span><div class="grow">${itemLine(it)}<div class="muted">${w ? `надета: ${esc(w.name)}` : o ? `надета: ${esc(o.r.name)} · ${esc(o.name)}` : wsSel.has(it.id) ? '✔ в мастерскую' : 'лежит в сундуке'}</div></div></div>`; }).join('') || '<p class="muted">Пусто.</p>';
     s += `<p class="muted">Откуда берутся вещи: герой приносит одну, когда поселяется ${api.towerIn()}; 🎁 сундучки дня — ${pc(B.chestP)} за каждый открытый; ☀️ удачный день «Сегодня» — ${pc(B.dayP)}; 🏚 руины долины — ${pc(B.ruinsP)}; 🏆 недельная награда альянса — за 1–3 место точно; ⚒️ мастерская; ✨ Звёздный зов. Вещи каждого мира выпадают только в нём.</p>`;
     const setP = (k) => `<p class="muted">${SETS[k].e} <b>${esc(SETS[k].n)}</b> (${SETS[k].t === 's' ? 'школа' : 'бой'}): ${SETS[k].d(1)}</p>`;
