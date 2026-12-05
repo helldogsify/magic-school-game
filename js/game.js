@@ -1,24 +1,24 @@
 // Magic school idle tycoon — v0.3: isometric campus with walking creatures.
 import './clock.js?v=470';   // build audit 2026-11-24: trusted clock (server time), must stay the first import
-import './edit_guard.js?v=647';   // room editor (?edit only): in-memory storage, no cloud
+import './edit_guard.js?v=648';   // room editor (?edit only): in-memory storage, no cloud
 import {
   OFFLINE_CAP_SEC, MAX_DESKS, MAX_ITEM_LEVEL, MAX_TEACHER_LEVEL, MAX_TIME_LEVEL,
   CLASSES, SPECIES, NAMES, MISSIONS, WORLDS, WORLD, META,
-} from './data.js?v=647';
-import { EMOJI_RE, emojiImage, preloadEmoji, watchEmoji, emojiHtml } from './emoji.js?v=647';
-import { initMinigame } from './minigame.js?v=647';
-import { initChests } from './chests.js?v=647';
-import { initValley } from './valley.js?v=647';
-import { initValley2 } from './valley2.js?v=647';   // «Долина» v2 board game behind the flag magicschool.valley2 (tools/_patch/valley2_client.py)
-import { log as glog, tail as gtail, entries as gentries, lineOf as gline, dump as gdump } from './gamelog.js?v=647';
-import { initLore } from './lore.js?v=647';
-import { initAvatar } from './avatar.js?v=647';
-import { initStats } from './stats.js?v=647';
-import { initStudents } from './students.js?v=647';   // student path 1-3 (tools/_patch/students_s8a.py), same ?v as every module
-import { initHeroes, HERO_BAL } from './heroes.js?v=647';   // heroes 8b (tools/_patch/heroes_s8b.py), same ?v as every module
-import { initAnnex } from './annex.js?v=647';   // rework 5c: class annexes (tools/_patch/annex_s5c.py), same ?v as every module   // anonymous play statistics -> lazy /game/stats (report: tools/stats_report.mjs)
-import { ANNEX_BAL } from './annex.js?v=647';   // s7: the starfall theme doubles the observatory's stars (the same module instance)
-import { initToday } from './today.js?v=647';   // rework step 7: the daily bar «☀️ Сегодня» (tools/_patch/today_s7.py), same ?v as every module
+} from './data.js?v=648';
+import { EMOJI_RE, emojiImage, preloadEmoji, watchEmoji, emojiHtml } from './emoji.js?v=648';
+import { initMinigame } from './minigame.js?v=648';
+import { initChests } from './chests.js?v=648';
+import { initValley } from './valley.js?v=648';
+import { initValley2 } from './valley2.js?v=648';   // «Долина» v2 board game behind the flag magicschool.valley2 (tools/_patch/valley2_client.py)
+import { log as glog, tail as gtail, entries as gentries, lineOf as gline, dump as gdump } from './gamelog.js?v=648';
+import { initLore } from './lore.js?v=648';
+import { initAvatar } from './avatar.js?v=648';
+import { initStats } from './stats.js?v=648';
+import { initStudents } from './students.js?v=648';   // student path 1-3 (tools/_patch/students_s8a.py), same ?v as every module
+import { initHeroes, HERO_BAL } from './heroes.js?v=648';   // heroes 8b (tools/_patch/heroes_s8b.py), same ?v as every module
+import { initAnnex } from './annex.js?v=648';   // rework 5c: class annexes (tools/_patch/annex_s5c.py), same ?v as every module   // anonymous play statistics -> lazy /game/stats (report: tools/stats_report.mjs)
+import { ANNEX_BAL } from './annex.js?v=648';   // s7: the starfall theme doubles the observatory's stars (the same module instance)
+import { initToday } from './today.js?v=648';   // rework step 7: the daily bar «☀️ Сегодня» (tools/_patch/today_s7.py), same ?v as every module
 // mini-game «Зельеварка» (match-3, js/minigame.js): a pill on the main screen, its own overlay; the school keeps living under it
 const MG = initMinigame({ state: () => S, earn: (n) => bonus(n), rate: () => rateNow(), save: () => save(), stones: () => stones(), spendStones: (n) => stonesAdd(-n, '', 'mg_cont'), toast: (t) => toast(t), fmt: (n) => fmt(n), emojiHtml, emojiImage,
   audioOut: () => { if (!sfxOn() || document.hidden) return null; const c = audio(); return c && c.state === 'running' ? { c, out: AOUT } : null; },
@@ -58,7 +58,7 @@ const CHESTS = initChests({ state: () => S, earn: (n) => bonus(n), rate: () => r
   mgCharge: () => MG.addCharges(1) /* the shared pool, above 3 too (her «должна приплюсываться») */, onClose: () => { renderInsp(); updateHud(); },
   gear: (k) => { const it = HERO.drop('chest', null, { tok: `ch${WORLD}_${k}` }); return it ? HERO.label(it) : ''; }, gearOn: () => HERO.gearOn() });   // gear_sources
 
-const LORE = initLore({ state: () => S, save: () => save(), emojiHtml, on: () => WORLD === 1,
+const LORE = initLore({ state: () => S, save: () => save(), emojiHtml, on: () => WORLD === 1, onPrize: () => dirPrize(),
   music: { on: () => musicOn(), pause: () => music.pause(), resume: () => musicStart() },
   audioOut: () => { if (!sfxOn() || document.hidden) return null; const c = audio(); return c && c.state === 'running' ? { c, out: AOUT } : null; }, onClose: () => { renderInsp(); updateHud(); },   // «Летопись» (her wish 2026-11-23)
   facts: () => ({ allBuilt: S.classes.every((c, i) => isOpen(i)), grads: S.stats.graduated || 0, masters: (S.stats.ranks || [])[5] || 0, forms: S.forms || {},
@@ -125,7 +125,7 @@ const SAVE_KEY = WORLD === 1 ? 'magicschool.save.v2' : 'magicschool.save.v2.w' +
 const saveKeyOf = (w) => (w === 1 ? 'magicschool.save.v2' : 'magicschool.save.v2.w' + w);
 const VERSION = '0.9';
 let STATS = { ev() {}, buy() {} }, spendAct = '';   // js/stats.js after the boot curtain; spendAct: what the next spend() pays for
-const BUILD = 647;   // keep equal to the ?v= number in index.html
+const BUILD = 648;   // keep equal to the ?v= number in index.html
 const $ = (s, r = document) => r.querySelector(s);
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -3227,6 +3227,14 @@ const conciergeAway = () => conU > 0.02;
 const DIR_POSES = ['sign', 'think', 'walk', 'proud'];
 for (const f of DIR_POSES) { const im = new Image(); im.src = `assets/staff/${SP2}dir_${f}.png?v=2`; sprites['dir_' + f] = im; }
 if (WORLD === 1) for (const f of DIR_POSES) { const im = new Image(); im.src = `assets/staff/dirstar_${f}.png?v=1`; sprites['dirstar_' + f] = im; }   // «Звёздный директор» (final chapter prize)
+function dirPrize() {   // build 648: the «Звёздный директор» look, the prize of «Последняя ночь», is shown once (old saves too)
+  if (WORLD !== 1 || !S || !S.lore || !S.lore.prize || S.lore.prizeSeen) return; S.lore.prizeSeen = Date.now(); save();
+  iqWin('cel', 'dirprize', () => `<div class="sh-head"><span class="remoji big">⭐</span><div><h2>Звёздный директор</h2><div class="muted">Награда за «Последнюю ночь»</div></div><button class="x" data-close>✕</button></div>
+    <div class="center"><img src="assets/staff/dirstar_proud.png?v=1" alt="" style="height:190px"></div>
+    <p>Записка старого директора прочитана до конца. Его звезда теперь с тобой: у директора новый образ, а над северным лесом горит звезда.</p>
+    <button class="btn hot wide" data-close>Ура!</button>`, { imp: '⭐ Новый образ директора: Звёздный директор' });
+}
+setTimeout(() => dirPrize(), 9000);   // a save that got the prize before build 648
 const dirSpr = (pose) => { const st = WORLD === 1 && S && S.lore && S.lore.prize && sprites['dirstar_' + pose]; return st && st.naturalWidth ? st : sprites['dir_' + pose]; };
 let dirU = 0, dirTrip = 0, dirClock = 0, dirHold = 0, dirLast = 0;
 function directorPos() {
@@ -9148,5 +9156,5 @@ if (EDIT) {   // room editor: js/editor.js gets the game's room tools
     get zoom() { return zoom; }, get scale() { return scale; }, get dpr() { return dpr; }, scroller, canvas,
     get layout() { return RLAY; }, setLayout, layBase, layKey, mute: (m) => { localStorage.setItem(SFX_KEY, m ? '0' : '1'); localStorage.setItem('magicschool.music', m ? '0' : '1'); if (m) music.pause(); else musicStart(); },   /* editor sound switch */ pond: () => null, entries: () => LAY_ENT.slice(), walls: (th) => (LAY_WALLS[th] || []).slice(), layPos, layIm, texPart, thumb: (n, th) => { if (n === 'conc') return th === 'DORM2' ? LYALYA.src : (sprites.staff_concierge || {}).src || ''; if (n === 'dm_nest') n = 'dm_nest_canopy'; const im = n && (ITEM_IMS[n] || parts[th + '/' + n] || parts[th + '/iso_' + n] || LAY_IMS[n]); return im ? im.src : ''; },
     zoomAt: (z, x, y) => { setZoom(z, 0, 0, 0, 0); focusTile(x, y, false); } };
-  import('./editor.js?v=647').then((m) => m.initEditor(window.__EDIT_API)).catch((e) => { console.error(e); alert('Редактор не загрузился: ' + e.message); });
+  import('./editor.js?v=648').then((m) => m.initEditor(window.__EDIT_API)).catch((e) => { console.error(e); alert('Редактор не загрузился: ' + e.message); });
 }
